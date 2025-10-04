@@ -1,0 +1,38 @@
+using System.Threading.Channels;
+
+namespace TaskThree;
+
+public class MessageProcessor : IMessageProcessor, IMessageSender
+{
+    private readonly Channel<Message> _channel;
+    private readonly IMessageHandler _messageHandler;
+
+    public MessageProcessor(IMessageHandler[] messageHandler)
+    {
+        _messageHandler = messageHandler[0];
+
+        _channel = Channel.CreateUnbounded<Message>();
+    }
+
+    public void Complete()
+    {
+        _channel.Writer.Complete();
+    }
+
+    public async Task ProcessAsync(CancellationToken cancellationToken)
+    {
+        IAsyncEnumerable<IReadOnlyList<Message>> message_chunck = _channel.Reader
+            .ReadAllAsync(cancellationToken)
+            .ChunkAsync(10, new TimeSpan(0, 1, 0));
+
+        await foreach (IReadOnlyList<Message> messages in message_chunck)
+        {
+            await _messageHandler.HandleAsync(messages, cancellationToken);
+        }
+    }
+
+    public async ValueTask SendAsync(Message message, CancellationToken cancellationToken)
+    {
+        await _channel.Writer.WriteAsync(message);
+    }
+}
