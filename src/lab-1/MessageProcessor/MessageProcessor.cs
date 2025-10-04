@@ -7,6 +7,10 @@ public class MessageProcessor : IMessageProcessor, IMessageSender
     private readonly Channel<Message> _channel;
     private readonly IMessageHandler _messageHandler;
 
+    public int BatchCount { get; set; }
+
+    public TimeSpan Timeout { get; set; }
+
     public MessageProcessor(IMessageHandler[] messageHandler)
     {
         _messageHandler = messageHandler[0];
@@ -23,7 +27,7 @@ public class MessageProcessor : IMessageProcessor, IMessageSender
     {
         IAsyncEnumerable<IReadOnlyList<Message>> message_chunck = _channel.Reader
             .ReadAllAsync(cancellationToken)
-            .ChunkAsync(10, new TimeSpan(0, 1, 0));
+            .ChunkAsync(BatchCount, Timeout);
 
         await foreach (IReadOnlyList<Message> messages in message_chunck)
         {

@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace TaskThree;
 
 public class ConsoleMessageHandler : IMessageHandler
@@ -10,13 +12,13 @@ public class ConsoleMessageHandler : IMessageHandler
 
     public ValueTask<string> MergeMessages(IEnumerable<Message> messages)
     {
-        string output = string.Empty;
+        var output = new StringBuilder();
 
         foreach (Message message in messages)
         {
-            output += $"Title: {message.Title}\nText: {message.Text}\n\n";
+            output.Append($"Title: {message.Title}\nText: {message.Text}\n\n");
         }
 
-        return ValueTask.FromResult(output);
+        return ValueTask.FromResult(output.ToString());
     }
 }

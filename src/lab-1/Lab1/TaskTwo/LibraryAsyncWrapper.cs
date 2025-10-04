@@ -41,27 +41,19 @@ public class LibraryAsyncWrapper : ILibraryOperationHandler, IRequestClient
             return tcs.Task;
         }
 
-        var timeout = new TimeSpan(0, 1, 0);
-        var timeoutTokenSource = new CancellationTokenSource();
-        timeoutTokenSource.CancelAfter(timeout);
-
-        var linkedTokenSource = CancellationTokenSource.CreateLinkedTokenSource(
-            cancellationToken,
-            timeoutTokenSource.Token);
-
         _requests.TryAdd(requestId, tcs);
 
-        CancellationTokenRegistration registration = linkedTokenSource.Token.Register(() =>
+        CancellationTokenRegistration registration = cancellationToken.Register(() =>
         {
             if (_requests.TryGetValue(requestId, out TaskCompletionSource<ResponseModel>? cancelledTcs))
             {
-                cancelledTcs.TrySetCanceled(linkedTokenSource.Token);
+                cancelledTcs.TrySetCanceled(cancellationToken);
             }
         });
 
         try
         {
-            _libraryOperationService.BeginOperation(requestId, request, linkedTokenSource.Token);
+            _libraryOperationService.BeginOperation(requestId, request, cancellationToken);
         }
         catch (Exception e)
         {

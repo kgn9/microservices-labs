@@ -6,6 +6,9 @@ public class Porgram
     {
         var implementation = new MessageProcessor([new ConsoleMessageHandler()]);
 
+        implementation.BatchCount = 10;
+        implementation.Timeout = new TimeSpan(0, 1, 0);
+
         MessageProcessor processor = implementation;
         IMessageSender sender = implementation;
 
