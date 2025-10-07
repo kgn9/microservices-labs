@@ -1,4 +1,4 @@
-namespace Lab1.TaskTwo;
+namespace TaskTwo;
 
 public interface ILibraryOperationHandler
 {

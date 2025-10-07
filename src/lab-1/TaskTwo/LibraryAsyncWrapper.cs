@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace Lab1.TaskTwo;
+namespace TaskTwo;
 
 public class LibraryAsyncWrapper : ILibraryOperationHandler, IRequestClient
 {
@@ -30,7 +30,7 @@ public class LibraryAsyncWrapper : ILibraryOperationHandler, IRequestClient
         }
     }
 
-    public Task<ResponseModel> SendAsync(RequestModel request, CancellationToken cancellationToken)
+    public async Task<ResponseModel> SendAsync(RequestModel request, CancellationToken cancellationToken)
     {
         var tcs = new TaskCompletionSource<ResponseModel>();
         var requestId = Guid.NewGuid();
@@ -38,18 +38,15 @@ public class LibraryAsyncWrapper : ILibraryOperationHandler, IRequestClient
         if (cancellationToken.IsCancellationRequested)
         {
             tcs.TrySetCanceled(cancellationToken);
-            return tcs.Task;
+            return await tcs.Task;
         }
 
-        _requests.TryAdd(requestId, tcs);
-
-        CancellationTokenRegistration registration = cancellationToken.Register(() =>
+        await using CancellationTokenRegistration registration = cancellationToken.Register(() =>
         {
-            if (_requests.TryGetValue(requestId, out TaskCompletionSource<ResponseModel>? cancelledTcs))
-            {
-                cancelledTcs.TrySetCanceled(cancellationToken);
-            }
+            tcs.TrySetCanceled(cancellationToken);
         });
+
+        _requests[requestId] = tcs;
 
         try
         {
@@ -57,10 +54,10 @@ public class LibraryAsyncWrapper : ILibraryOperationHandler, IRequestClient
         }
         catch (Exception e)
         {
-            registration.Dispose();
             tcs.TrySetException(e);
+            await registration.DisposeAsync();
         }
 
-        return tcs.Task;
+        return await tcs.Task;
     }
 }

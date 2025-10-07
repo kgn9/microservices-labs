@@ -1,3 +1,6 @@
+using FluentAssertions;
+using System.Collections.ObjectModel;
+using TaskOne;
 using Xunit;
 
 namespace Lab1.Tests;
@@ -58,94 +61,82 @@ public class TaskOneTests
     [Fact]
     public void ZipNoArgsTest()
     {
+        // Arrange
         int[] collection = new[] { 1, 2, 3 };
+        int[][] expected = new[] { new[] { 1 }, new[] { 2 }, new[] { 3 } };
 
-        IEnumerable<IEnumerable<int>> result = collection.Zip();
+        // Act
+        var result = collection.ZipExtended().ToList();
 
-        var resultList = result.ToList();
-        int[] one = new[] { 1 };
-        int[] two = new[] { 2 };
-        int[] three = new[] { 3 };
-        Assert.Equal(3, resultList.Count);
-        Assert.Equal(one, resultList[0]);
-        Assert.Equal(two, resultList[1]);
-        Assert.Equal(three, resultList[2]);
+        // Assert
+        result.Select(x => x.Single()).Should().Equal(1, 2, 3);
     }
 
     [Fact]
     public async Task ZipAsyncNoArgsTest()
     {
+        // Arrange
         int[] arr = new[] { 1, 2, 3 };
         IAsyncEnumerable<int> collection = arr.ToAsyncEnumerable();
+        var expectedCollection = new Collection<int[]>();
+        int[][] expected = new[] { new[] { 1 }, new[] { 2 }, new[] { 3 } };
 
+        // Act
         int[][] result = await collection.ZipAsync(CancellationToken.None).ToArrayAsync();
 
-        int[] one = new[] { 1 };
-        int[] two = new[] { 2 };
-        int[] three = new[] { 3 };
-        Assert.Equal(3, result.Length);
-        Assert.Equal(one, result[0]);
-        Assert.Equal(two, result[1]);
-        Assert.Equal(three, result[2]);
+        // Assert
+        result.Select(x => x.Single()).Should().Equal(1, 2, 3);
     }
 
     [Theory]
     [MemberData(nameof(EqualLengthCollectionsData))]
     public void ZipEqualSizedCollectionsTest<T>(T[] mainCollection, T[][] otherCollections, T[][] expected)
     {
-        IEnumerable<IEnumerable<T>> result = mainCollection.Zip(otherCollections);
+        // Act
+        var result = mainCollection.ZipExtended(otherCollections).ToList();
 
-        var resultList = result.ToList();
-        Assert.Equal(expected.Length, resultList.Count);
-        for (int i = 0; i < expected.Length; i++)
-        {
-            Assert.Equal(expected[i], resultList[i]);
-        }
+        // Assert
+        result.Should().Equal(expected, (a, b) => a.SequenceEqual(b));
     }
 
     [Theory]
     [MemberData(nameof(EqualLengthCollectionsData))]
     public async Task ZipAsyncEqualSizedCollectionsTest<T>(T[] mainCollection, T[][] otherCollections, T[][] expected)
     {
+        // Arrange
         IAsyncEnumerable<T> mainAsync = mainCollection.ToAsyncEnumerable();
         IAsyncEnumerable<T>[] otherAsync = otherCollections.Select(c => c.ToAsyncEnumerable()).ToArray();
 
+        // Act
         T[][] result = await mainAsync.ZipAsync(CancellationToken.None, otherAsync).ToArrayAsync();
 
-        Assert.Equal(expected.Length, result.Length);
-        for (int i = 0; i < expected.Length; i++)
-        {
-            Assert.Equal(expected[i], result[i]);
-        }
+        // Assert
+        result.Should().Equal(expected, (a, b) => a.SequenceEqual(b));
     }
 
     [Theory]
     [MemberData(nameof(DifferentLengthCollectionsData))]
     public void ZipDifferentSizedCollectionsTest<T>(T[] mainCollection, T[][] otherCollections, T[][] expected)
     {
-        IEnumerable<IEnumerable<T>> result = mainCollection.Zip(otherCollections);
+        // Act
+        var result = mainCollection.ZipExtended(otherCollections).ToList();
 
-        var resultList = result.ToList();
-        Assert.Equal(expected.Length, resultList.Count);
-        for (int i = 0; i < expected.Length; i++)
-        {
-            Assert.Equal(expected[i], resultList[i]);
-        }
+        // Assert
+        result.Should().Equal(expected, (a, b) => a.SequenceEqual(b));
     }
 
     [Theory]
     [MemberData(nameof(DifferentLengthCollectionsData))]
     public async Task ZipAsyncDifferentSizedCollectionsTest<T>(T[] mainCollection, T[][] otherCollections, T[][] expected)
     {
+        // Arrange
         IAsyncEnumerable<T> mainAsync = mainCollection.ToAsyncEnumerable();
         IAsyncEnumerable<T>[] otherAsync = otherCollections.Select(c => c.ToAsyncEnumerable()).ToArray();
 
+        // Act
         T[][] result = await mainAsync.ZipAsync(CancellationToken.None, otherAsync).ToArrayAsync();
 
-        Assert.Equal(expected.Length, result.Length);
-        for (int i = 0; i < expected.Length; i++)
-        {
-            Assert.Equal(expected[i], result[i]);
-        }
+        // Assert
+        result.Should().Equal(expected, (a, b) => a.SequenceEqual(b));
     }
 }

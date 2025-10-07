@@ -1,3 +1,3 @@
-namespace Lab1.TaskTwo;
+namespace TaskTwo;
 
 public sealed record RequestModel(string Method, byte[] Data);

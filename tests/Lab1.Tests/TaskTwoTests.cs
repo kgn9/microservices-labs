@@ -1,5 +1,5 @@
-using Lab1.TaskTwo;
 using NSubstitute;
+using TaskTwo;
 using Xunit;
 
 namespace Lab1.Tests;
@@ -56,7 +56,7 @@ public class TaskTwoTests
     }
 
     [Fact]
-    public async Task SendAsyncCancelledTokenTokenTest()
+    public async Task SendAsyncCancelledTokenTest()
     {
         var request = new RequestModel("Method", new byte[] { 1, 2, 3 });
         var cts = new CancellationTokenSource();
@@ -139,12 +139,7 @@ public class TaskTwoTests
             .When(x => x.BeginOperation(Arg.Any<Guid>(), Arg.Any<RequestModel>(), Arg.Any<CancellationToken>()))
             .Do(x =>
             {
-                CancellationToken token = x.Arg<CancellationToken>();
-                if (!token.IsCancellationRequested)
-                {
-                    var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
-                    cts.Cancel();
-                }
+                cancellationTokenSource.Cancel();
             });
 
         Task<ResponseModel> task = _wrapper.SendAsync(request, cancellationToken);

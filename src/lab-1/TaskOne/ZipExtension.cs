@@ -1,11 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
 
-namespace Lab1;
+namespace TaskOne;
 
-public static class TaskOne
+public static class ZipExtension
 {
-    public static IEnumerable<IEnumerable<T>> Zip<T>(
+    public static IEnumerable<IEnumerable<T>> ZipExtended<T>(
         this IEnumerable<T> collection,
         params IEnumerable<T>[] otherCollections)
     {
