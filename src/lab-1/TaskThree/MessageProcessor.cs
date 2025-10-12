@@ -7,9 +7,9 @@ public class MessageProcessor : IMessageProcessor, IMessageSender
     private readonly Channel<Message> _channel;
     private readonly IMessageHandler _messageHandler;
 
-    public int BatchCount { get; set; }
+    public int BatchCount { get; set; } = 3;
 
-    public TimeSpan Timeout { get; set; }
+    public TimeSpan Timeout { get; set; } = new TimeSpan(0, 1, 0);
 
     public MessageProcessor(IMessageHandler[] messageHandler)
     {

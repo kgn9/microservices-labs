@@ -6,7 +6,9 @@
     <Project Path="src/lab-1/TaskThree/TaskThree.csproj" />
     <Project Path="src/lab-1/TaskTwo/TaskTwo.csproj" />
   </Folder>
-  <Folder Name="/src/lab-2/" />
+  <Folder Name="/src/lab-2/">
+    <Project Path="src/lab-2/ConfigLoader/ConfigLoader.csproj" />
+  </Folder>
   <Folder Name="/src/lab-3/" />
   <Folder Name="/src/lab-4/" />
   <Folder Name="/src/lab-5/" />
