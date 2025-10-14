@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/src/lab-2/">
     <Project Path="src/lab-2/ConfigLoader/ConfigLoader.csproj" />
+    <Project Path="src/lab-2/ConfigProvider/ConfigProvider.csproj" />
   </Folder>
   <Folder Name="/src/lab-3/" />
   <Folder Name="/src/lab-4/" />

@@ -17,13 +17,13 @@ public class ManualConfigLoader : IConfigLoader
         _httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
     }
 
-    public async Task<List<ConfigurationItemDto>> GetConfigElements(int pageSize = 1)
+    public async Task<IDictionary<string, string?>> GetConfigElements(int pageSize = 1)
     {
         using HttpClient httpClient = _httpClientFactory.CreateClient();
         httpClient.BaseAddress = new Uri("http://localhost:8080");
 
         string? pageToken = null;
-        var itemDtos = new List<ConfigurationItemDto>();
+        var itemDtos = new Dictionary<string, string?>();
 
         do
         {
@@ -37,7 +37,7 @@ public class ManualConfigLoader : IConfigLoader
             pageToken = page.PageToken;
 
             foreach (ConfigurationItemDto item in page.Items)
-                itemDtos.Add(item);
+                itemDtos.Add(item.Key, item.Value);
         }
         while (pageToken is not null);
 
