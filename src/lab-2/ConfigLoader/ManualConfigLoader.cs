@@ -27,7 +27,8 @@ public class ManualConfigLoader : IConfigLoader
 
         do
         {
-            HttpResponseMessage response = await httpClient.GetAsync($"/configurations?pageSize={pageSize}&pageToken={pageToken}");
+            string url = $"/configurations?pageSize={pageSize}&pageToken={pageToken}";
+            HttpResponseMessage response = await httpClient.GetAsync(url);
 
             string json = await response.Content.ReadAsStringAsync();
             ConfigurationPage page = JsonSerializer.Deserialize<ConfigurationPage>(

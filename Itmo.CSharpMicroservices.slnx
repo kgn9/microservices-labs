@@ -7,6 +7,7 @@
     <Project Path="src/lab-1/TaskTwo/TaskTwo.csproj" />
   </Folder>
   <Folder Name="/src/lab-2/">
+    <Project Path="src/lab-2/ConfigDisplay/ConfigDisplay.csproj" />
     <Project Path="src/lab-2/ConfigLoader/ConfigLoader.csproj" />
     <Project Path="src/lab-2/ConfigProvider/ConfigProvider.csproj" />
   </Folder>

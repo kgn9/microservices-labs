@@ -4,14 +4,14 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddManualLoader(this IServiceCollection collection)
     {
-        collection.AddScoped<IConfigLoader, ManualConfigLoader>();
+        collection.AddSingleton<IConfigLoader, ManualConfigLoader>();
 
         return collection;
     }
 
     public static IServiceCollection AddRefitLoder(this IServiceCollection collection)
     {
-        collection.AddScoped<IConfigLoader, RefitConfigLoader>();
+        collection.AddSingleton<IConfigLoader, RefitConfigLoader>();
 
         return collection;
     }
