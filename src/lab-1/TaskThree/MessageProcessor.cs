@@ -9,13 +9,13 @@ public class MessageProcessor : IMessageProcessor, IMessageSender
     private readonly int _batchCount;
     private readonly TimeSpan _timeout;
 
-    public MessageProcessor(IMessageHandler[] messageHandler, int batchCount, TimeSpan timeout)
+    public MessageProcessor(IMessageHandler[] messageHandler, int batchCount, TimeSpan timeout, int channelCapacity)
     {
         _messageHandler = messageHandler;
         _batchCount = batchCount;
         _timeout = timeout;
 
-        _channel = Channel.CreateUnbounded<Message>();
+        _channel = Channel.CreateBounded<Message>(channelCapacity);
     }
 
     public void Complete()
