@@ -4,10 +4,10 @@ public class Porgram
 {
     public static async Task Main()
     {
-        var implementation = new MessageProcessor([new ConsoleMessageHandler()]);
+        int batchCount = 10;
+        var timeout = new TimeSpan(0, 1, 0);
 
-        implementation.BatchCount = 10;
-        implementation.Timeout = new TimeSpan(0, 1, 0);
+        var implementation = new MessageProcessor([new ConsoleMessageHandler()], batchCount, timeout);
 
         MessageProcessor processor = implementation;
         IMessageSender sender = implementation;

@@ -5,15 +5,15 @@ namespace TaskThree;
 public class MessageProcessor : IMessageProcessor, IMessageSender
 {
     private readonly Channel<Message> _channel;
-    private readonly IMessageHandler _messageHandler;
+    private readonly IMessageHandler[] _messageHandler;
+    private readonly int _batchCount;
+    private readonly TimeSpan _timeout;
 
-    public int BatchCount { get; set; }
-
-    public TimeSpan Timeout { get; set; }
-
-    public MessageProcessor(IMessageHandler[] messageHandler)
+    public MessageProcessor(IMessageHandler[] messageHandler, int batchCount, TimeSpan timeout)
     {
-        _messageHandler = messageHandler[0];
+        _messageHandler = messageHandler;
+        _batchCount = batchCount;
+        _timeout = timeout;
 
         _channel = Channel.CreateUnbounded<Message>();
     }
@@ -27,11 +27,11 @@ public class MessageProcessor : IMessageProcessor, IMessageSender
     {
         IAsyncEnumerable<IReadOnlyList<Message>> message_chunck = _channel.Reader
             .ReadAllAsync(cancellationToken)
-            .ChunkAsync(BatchCount, Timeout);
+            .ChunkAsync(_batchCount, _timeout);
 
         await foreach (IReadOnlyList<Message> messages in message_chunck)
         {
-            await _messageHandler.HandleAsync(messages, cancellationToken);
+            await _messageHandler[0].HandleAsync(messages, cancellationToken);
         }
     }
 

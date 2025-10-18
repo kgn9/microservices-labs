@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
 
 namespace TaskOne;
@@ -19,14 +18,12 @@ public static class ZipExtension
         {
             while (collectionEnumerator.MoveNext())
             {
-                var elements = new Collection<T> { collectionEnumerator.Current };
+                if (enumeratorList.Any(e => !e.MoveNext()))
+                    yield break;
 
-                foreach (IEnumerator<T> e in enumeratorList)
-                {
-                    if (e.MoveNext())
-                        elements.Add(e.Current);
-                    else yield break;
-                }
+                IEnumerable<T> elements = enumeratorList
+                    .Select(e => e.Current)
+                    .Prepend(collectionEnumerator.Current);
 
                 yield return elements;
             }
@@ -53,32 +50,22 @@ public static class ZipExtension
         {
             while (await collectionEnumerator.MoveNextAsync(cancellationToken))
             {
-                var elements = new Collection<T> { collectionEnumerator.Current };
-                var tasks = new List<Task<bool>>();
-
-                foreach (IAsyncEnumerator<T> e in enumeratorList)
-                {
-                    tasks.Add(e.MoveNextAsync(cancellationToken).AsTask());
-                }
-
+                IEnumerable<Task<bool>> tasks = enumeratorList.Select(e => e.MoveNextAsync(cancellationToken).AsTask());
                 bool[] list = await Task.WhenAll(tasks);
 
-                foreach (bool b in list)
-                {
-                    if (!b)
-                        yield break;
-                }
+                if (!list.All(x => x))
+                    yield break;
 
-                foreach (IAsyncEnumerator<T> e in enumeratorList)
-                    elements.Add(e.Current);
-
-                yield return elements.ToArray();
+                yield return enumeratorList
+                    .Select(e => e.Current)
+                    .Prepend(collectionEnumerator.Current)
+                    .ToArray();
             }
         }
         finally
         {
             foreach (IAsyncEnumerator<T> e in enumeratorList)
-                await e.DisposeAsync().ConfigureAwait(false);
+                await e.DisposeAsync();
         }
     }
 }

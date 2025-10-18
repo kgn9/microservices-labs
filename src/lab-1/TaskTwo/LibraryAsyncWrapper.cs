@@ -48,15 +48,7 @@ public class LibraryAsyncWrapper : ILibraryOperationHandler, IRequestClient
 
         _requests[requestId] = tcs;
 
-        try
-        {
-            _libraryOperationService.BeginOperation(requestId, request, cancellationToken);
-        }
-        catch (Exception e)
-        {
-            tcs.TrySetException(e);
-            await registration.DisposeAsync();
-        }
+        _libraryOperationService.BeginOperation(requestId, request, cancellationToken);
 
         return await tcs.Task;
     }
