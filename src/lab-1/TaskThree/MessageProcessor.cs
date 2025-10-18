@@ -31,7 +31,8 @@ public class MessageProcessor : IMessageProcessor, IMessageSender
 
         await foreach (IReadOnlyList<Message> messages in message_chunck)
         {
-            await _messageHandler[0].HandleAsync(messages, cancellationToken);
+            foreach (IMessageHandler handler in _messageHandler)
+                await handler.HandleAsync(messages, cancellationToken);
         }
     }
 

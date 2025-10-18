@@ -16,33 +16,15 @@ public static class ZipExtension
 
         try
         {
-            // while (collectionEnumerator.MoveNext())
-            // {
-            //     var elements = new Collection<T> { collectionEnumerator.Current };
-
-            // foreach (IEnumerator<T> e in enumeratorList)
-            //     {
-            //         if (e.MoveNext())
-            //             elements.Add(e.Current);
-            //         else yield break;
-            //     }
-
-            // yield return elements;
-            // }
             while (collectionEnumerator.MoveNext())
             {
-                // foreach (IEnumerator<T> e in enumeratorList)
-                // {
-                //     if (!e.MoveNext())
-                //          yield break;
-                // }
                 if (enumeratorList.Any(e => !e.MoveNext()))
                     yield break;
 
                 IEnumerable<T> elements = enumeratorList
                         .Select(e => e.Current)
                         .Prepend(collectionEnumerator.Current)
-                        .ToList();
+                        .ToArray();
 
                 yield return elements;
             }

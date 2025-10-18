@@ -6,8 +6,9 @@ public class Porgram
     {
         int batchCount = 10;
         var timeout = new TimeSpan(0, 1, 0);
+        int capacity = 10;
 
-        var implementation = new MessageProcessor([new ConsoleMessageHandler()], batchCount, timeout);
+        var implementation = new MessageProcessor([new ConsoleMessageHandler()], batchCount, timeout, capacity);
 
         MessageProcessor processor = implementation;
         IMessageSender sender = implementation;

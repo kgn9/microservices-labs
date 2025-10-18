@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Lab1.Tests;
 
-public class TaskOneTests
+public class ZipExtensionTests
 {
     public static IEnumerable<object[]> EqualLengthCollectionsData()
     {
