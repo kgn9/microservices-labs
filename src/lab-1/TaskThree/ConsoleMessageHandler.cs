@@ -10,13 +10,13 @@ public class ConsoleMessageHandler : IMessageHandler
         Console.WriteLine(output);
     }
 
-    public ValueTask<string> MergeMessages(IEnumerable<Message> messages)
+    private ValueTask<string> MergeMessages(IEnumerable<Message> messages)
     {
         var output = new StringBuilder();
 
         foreach (Message message in messages)
         {
-            output.Append($"Title: {message.Title}\nText: {message.Text}\n\n");
+            output.AppendLine($"Title: {message.Title}\nText: {message.Text}\n\n");
         }
 
         return ValueTask.FromResult(output.ToString());
