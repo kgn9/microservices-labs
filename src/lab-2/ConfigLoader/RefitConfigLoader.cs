@@ -1,16 +1,28 @@
 using ConfigLoader.Models;
+using Microsoft.Extensions.Options;
 using Refit;
 
 namespace ConfigLoader;
 
 public class RefitConfigLoader : IConfigLoader
 {
-    public async Task<IDictionary<string, string?>> GetConfigElements(int pageSize)
-    {
-        IConfigApiClient client = RestService.For<IConfigApiClient>("http://localhost:8080");
+    private readonly HttpClient _httpClient;
+    private readonly IOptions<Settings> _options;
 
+    public RefitConfigLoader(
+        HttpClient httpClient,
+        IOptions<Settings> options)
+    {
+        _httpClient = httpClient;
+        _options = options;
+    }
+
+    public async IAsyncEnumerable<KeyValuePair<string, string?>> GetConfigElements()
+    {
+        IConfigApiClient client = RestService.For<IConfigApiClient>(_httpClient);
+
+        int pageSize = _options.Value.PageSize;
         string? pageToken = null;
-        var itemDtos = new Dictionary<string, string?>();
 
         do
         {
@@ -18,10 +30,8 @@ public class RefitConfigLoader : IConfigLoader
             pageToken = page.PageToken;
 
             foreach (ConfigurationItemDto item in page.Items)
-                itemDtos.Add(item.Key, item.Value);
+                yield return new KeyValuePair<string, string?>(item.Key, item.Value);
         }
         while (pageToken is not null);
-
-        return itemDtos;
     }
 }

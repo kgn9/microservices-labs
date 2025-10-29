@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+
 namespace ConfigProvider;
 
 public class CustomConfigurationSource : IConfigurationSource

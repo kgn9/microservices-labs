@@ -19,7 +19,7 @@ public class ProviderTests
         provider.Reload(data);
 
         // Assert
-        data.ShouldBeEquivalentTo(provider.CurrentData);
+        data.ShouldBeEquivalentTo(provider.GetCurrentData());
         token.HasChanged.Should().BeTrue();
     }
 
@@ -36,7 +36,7 @@ public class ProviderTests
         provider.Reload(data);
 
         // Assert
-        data.ShouldBeEquivalentTo(provider.CurrentData);
+        data.ShouldBeEquivalentTo(provider.GetCurrentData());
         token.HasChanged.Should().BeFalse();
     }
 
@@ -54,7 +54,7 @@ public class ProviderTests
         provider.Reload(data);
 
         // Assert
-        data.ShouldBeEquivalentTo(provider.CurrentData);
+        data.ShouldBeEquivalentTo(provider.GetCurrentData());
         token.HasChanged.Should().BeTrue();
     }
 
@@ -72,7 +72,25 @@ public class ProviderTests
         provider.Reload(data);
 
         // Assert
-        data.ShouldBeEquivalentTo(provider.CurrentData);
+        data.ShouldBeEquivalentTo(provider.GetCurrentData());
+        token.HasChanged.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Passing_collections_with_different_sizes_updates_config()
+    {
+        // Arrange
+        var provider = new CustomConfigurationProvider();
+        var data = new Dictionary<string, string?> { { "username", "admin" } };
+        provider.Reload(data);
+        IChangeToken token = provider.GetReloadToken();
+
+        // Act
+        data = new Dictionary<string, string?> { { "username", "admin" }, { "password", "admiin" } };
+        provider.Reload(data);
+
+        // Assert
+        data.ShouldBeEquivalentTo(provider.GetCurrentData());
         token.HasChanged.Should().BeTrue();
     }
 }

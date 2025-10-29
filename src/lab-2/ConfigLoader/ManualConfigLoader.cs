@@ -1,47 +1,38 @@
 using ConfigLoader.Models;
-using System.Text.Json;
+using Microsoft.Extensions.Options;
+using System.Net.Http.Json;
 
 namespace ConfigLoader;
 
 public class ManualConfigLoader : IConfigLoader
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly JsonSerializerOptions _options = new JsonSerializerOptions() { PropertyNameCaseInsensitive = true };
+    private readonly HttpClient _httpClient;
+    private readonly IOptions<Settings> _options;
 
-    public ManualConfigLoader()
+    public ManualConfigLoader(
+        HttpClient httpClient,
+        IOptions<Settings> options)
     {
-        var collection = new ServiceCollection();
-        collection.AddHttpClient();
-
-        ServiceProvider provider = collection.BuildServiceProvider();
-        _httpClientFactory = provider.GetRequiredService<IHttpClientFactory>();
+        _httpClient = httpClient;
+        _options = options;
     }
 
-    public async Task<IDictionary<string, string?>> GetConfigElements(int pageSize = 1)
+    public async IAsyncEnumerable<KeyValuePair<string, string?>> GetConfigElements()
     {
-        using HttpClient httpClient = _httpClientFactory.CreateClient();
-        httpClient.BaseAddress = new Uri("http://localhost:8080");
-
+        int pageSize = _options.Value.PageSize;
         string? pageToken = null;
-        var itemDtos = new Dictionary<string, string?>();
 
         do
         {
             string url = $"/configurations?pageSize={pageSize}&pageToken={pageToken}";
-            HttpResponseMessage response = await httpClient.GetAsync(url);
+            HttpResponseMessage response = await _httpClient.GetAsync(url);
 
-            string json = await response.Content.ReadAsStringAsync();
-            ConfigurationPage page = JsonSerializer.Deserialize<ConfigurationPage>(
-                json,
-                _options);
-
+            ConfigurationPage page = await response.Content.ReadFromJsonAsync<ConfigurationPage>();
             pageToken = page.PageToken;
 
             foreach (ConfigurationItemDto item in page.Items)
-                itemDtos.Add(item.Key, item.Value);
+                yield return new KeyValuePair<string, string?>(item.Key, item.Value);
         }
         while (pageToken is not null);
-
-        return itemDtos;
     }
 }

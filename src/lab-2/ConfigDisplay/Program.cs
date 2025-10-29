@@ -1,23 +1,25 @@
 ﻿using ConfigDisplay;
-using ConfigLoader;
 using ConfigLoader.Extensions;
 using ConfigProvider;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
-var loader = new RefitConfigLoader();
-var provider = new CustomConfigurationProvider();
-var updater = new ConfigUpdater(loader, provider);
-var interval = new TimeSpan(0, 0, 5);
-
 HostApplicationBuilder builder = Host.CreateApplicationBuilder();
-builder.Services.AddRefitLoder();
+
+var provider = new CustomConfigurationProvider();
+
+builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
 builder.Configuration.AddCustomConfig(provider);
 builder.Services.Configure<Config>(builder.Configuration);
-ServiceProvider serviceCollection = builder.Services.BuildServiceProvider();
-IOptionsMonitor<Config> monitor = serviceCollection.GetRequiredService<IOptionsMonitor<Config>>();
-IHost host = builder.Build();
+builder.Services.AddRefitLoader(builder.Configuration);
+builder.Services.AddSingleton(provider);
+builder.Services.AddConfigUpdater(builder.Configuration);
+
+IHost app = builder.Build();
+
+IOptionsMonitor<Config> monitor = app.Services.GetRequiredService<IOptionsMonitor<Config>>();
 
 monitor.OnChange(x =>
 {
@@ -39,5 +41,7 @@ monitor.OnChange(x =>
     }
 });
 
-await Task.Run(() => updater.UpdateConfigurationAsync(interval));
-host.Run();
+ConfigUpdater updater = app.Services.GetRequiredService<ConfigUpdater>();
+await Task.Run(updater.UpdateConfigurationAsync);
+
+app.Run();
