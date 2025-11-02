@@ -11,7 +11,19 @@
     <Project Path="src/lab-2/ConfigLoader/ConfigLoader.csproj" />
     <Project Path="src/lab-2/ConfigProvider/ConfigProvider.csproj" />
   </Folder>
-  <Folder Name="/src/lab-3/" />
+  <Folder Name="/src/lab-3/">
+  </Folder>
+  <Folder Name="/src/lab-3/Products/">
+  </Folder>
+  <Folder Name="/src/lab-3/Products/Application/">
+    <Project Path="src/lab-3/PorductService/Products.Application.csproj" />
+    <Project Path="src/lab-3/ProductService.Abstractions/Products.Abstractions.csproj" />
+    <Project Path="src/lab-3/ProductService.Contracts/Products.Contracts.csproj" />
+    <Project Path="src/lab-3/ProductService.Models/Products.Models.csproj" />
+  </Folder>
+  <Folder Name="/src/lab-3/Products/Infrastructure/">
+    <Project Path="src/lab-3/Products/Infrastructure/Products.DataAccess/Products.DataAccess.csproj" />
+  </Folder>
   <Folder Name="/src/lab-4/" />
   <Folder Name="/src/lab-5/" />
   <Folder Name="/tests/">
