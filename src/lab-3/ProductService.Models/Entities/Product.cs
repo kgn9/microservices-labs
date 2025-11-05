@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Products.Models;
+namespace Products.Models.Entities;
 
 public record Product(
     BigInteger Id,

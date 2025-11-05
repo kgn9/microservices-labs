@@ -1,4 +1,6 @@
-using Products.Models;
+using Products.Models.Entities;
+using Products.Models.Enums;
+using Products.Models.Queries;
 using System.Numerics;
 
 namespace Products.Abstractions.Repositories;

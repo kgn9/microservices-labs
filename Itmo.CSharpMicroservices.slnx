@@ -14,6 +14,7 @@
   <Folder Name="/src/lab-3/">
   </Folder>
   <Folder Name="/src/lab-3/Products/">
+    <File Path="src/lab-2/docker-compose.yaml" />
   </Folder>
   <Folder Name="/src/lab-3/Products/Application/">
     <Project Path="src/lab-3/PorductService/Products.Application.csproj" />
@@ -24,9 +25,13 @@
   <Folder Name="/src/lab-3/Products/Infrastructure/">
     <Project Path="src/lab-3/Products/Infrastructure/Products.DataAccess/Products.DataAccess.csproj" />
   </Folder>
+  <Folder Name="/src/lab-3/Products/Presentation/">
+    <Project Path="src/lab-3/Products/Presentation/Products.Presentation/Products.Presentation.csproj" />
+  </Folder>
   <Folder Name="/src/lab-4/" />
   <Folder Name="/src/lab-5/" />
   <Folder Name="/tests/">
+    <Project Path="tests/Products.Presentation.Console/Products.Presentation.Console.csproj" />
     <Project Path="tests\Lab1.Tests\Lab1.Tests.csproj" />
     <Project Path="tests\Lab2.Tests\Lab2.Tests.csproj" />
     <Project Path="tests\Lab3.Tests\Lab3.Tests.csproj" />

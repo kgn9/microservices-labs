@@ -11,6 +11,19 @@ services:
     restart: unless-stopped
     networks:
       - configuration-service-network
+
+  products-db:
+    image: postgres:latest
+    container_name: lab-3-products-postgres
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=postgres
+    ports:
+      - "5433:5432"
+    restart: unless-stopped
+    networks:
+      - configuration-service-network
   
   configuration-service:
     image: ghcr.io/is-csms-y27/lab-2-tools:master

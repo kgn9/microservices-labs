@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Products.Models;
+namespace Products.Models.Queries;
 
 public record class ProductQuery(
     BigInteger[] Ids,

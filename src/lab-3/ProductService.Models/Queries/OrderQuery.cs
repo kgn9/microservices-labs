@@ -1,6 +1,7 @@
+using Products.Models.Enums;
 using System.Numerics;
 
-namespace Products.Models;
+namespace Products.Models.Queries;
 
 public record OrderQuery(
     BigInteger[] Ids,

@@ -4,17 +4,17 @@ namespace Products.Contracts;
 
 public interface IOrderService
 {
-    void CreateOrder(string createdBy);
+    Task CreateOrder(string createdBy);
 
-    void AddProductToOrder(BigInteger orderId, BigInteger productId);
+    Task AddProductToOrder(BigInteger orderId, BigInteger productId);
 
-    void RemoveProductFromOrder(BigInteger orderId, BigInteger productId);
+    Task RemoveProductFromOrder(BigInteger orderId, BigInteger productId);
 
-    void OrderToWork(BigInteger orderId);
+    Task ProcessOrder(BigInteger orderId);
 
-    void CompleteOrder(BigInteger orderId);
+    Task CompleteOrder(BigInteger orderId);
 
-    void CancellOrder(BigInteger orderId);
+    Task CancelOrder(BigInteger orderId);
 
     void SearchOrderHistory(BigInteger orderId);
 }

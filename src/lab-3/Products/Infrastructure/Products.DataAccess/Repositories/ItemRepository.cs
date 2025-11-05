@@ -1,8 +1,8 @@
-using Microsoft.Extensions.Options;
 using Npgsql;
 using Products.Abstractions.Repositories;
 using Products.DataAccess.Extensions;
-using Products.Models;
+using Products.Models.Entities;
+using Products.Models.Queries;
 using System.Data;
 using System.Runtime.CompilerServices;
 
@@ -10,25 +10,16 @@ namespace Products.DataAccess.Repositories;
 
 public class ItemRepository : IItemRepository
 {
-    private readonly NpgsqlDataSourceBuilder _dataSourceBuilder;
+    private readonly NpgsqlConnection _connection;
 
-    public ItemRepository(IOptions<DbConnection> options)
+    public ItemRepository(NpgsqlConnection connection)
     {
-        DbConnection parameters = options.Value;
-        string connectionString = $"""
-            Host = {parameters.Host};
-            Username = {parameters.Login};
-            Password = {parameters.Password};
-            Database = {parameters.Database};
-            """;
-
-        _dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+        _connection = connection;
     }
 
     public async Task<Item> AddItemAsync(Item item)
     {
-        await using NpgsqlDataSource dataSource = _dataSourceBuilder.Build();
-        using NpgsqlConnection connection = dataSource.OpenConnection();
+        await _connection.OpenAsync();
 
         const string sql = """
         INSERT INTO order_items (
@@ -45,7 +36,7 @@ public class ItemRepository : IItemRepository
             order_item_deleted
         """;
 
-        await using NpgsqlCommand command = connection.CreateCommand();
+        await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
 
         var parameters = new Dictionary<string, object?>()
@@ -64,16 +55,14 @@ public class ItemRepository : IItemRepository
             reader.GetInt64("order_item_id"),
             reader.GetInt64("order_id"),
             reader.GetInt64("product_id"),
-            reader.GetInt16("order_item_quantity"),
-            reader.GetBoolean("order_item_deleted"));
+            reader.GetInt16("order_item_quantity"));
     }
 
     public async IAsyncEnumerable<Item> QueryItems(
         ItemQuery query,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await using NpgsqlDataSource dataSource = _dataSourceBuilder.Build();
-        await using NpgsqlConnection connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         SELECT
@@ -92,7 +81,7 @@ public class ItemRepository : IItemRepository
         LIMIT :page_size;
         """;
 
-        await using NpgsqlCommand command = connection.CreateCommand();
+        await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
 
         var parameters = new Dictionary<string, object?>()
@@ -112,8 +101,7 @@ public class ItemRepository : IItemRepository
                 reader.GetInt64("order_item_id"),
                 reader.GetInt64("order_id"),
                 reader.GetInt64("product_id"),
-                reader.GetInt16("order_item_quantity"),
-                reader.GetBoolean("order_item_deleted"));
+                reader.GetInt16("order_item_quantity"));
         }
     }
 }

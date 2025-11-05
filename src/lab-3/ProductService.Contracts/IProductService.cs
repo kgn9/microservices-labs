@@ -1,4 +1,4 @@
-using Products.Models;
+using Products.Models.Entities;
 
 namespace Products.Contracts;
 

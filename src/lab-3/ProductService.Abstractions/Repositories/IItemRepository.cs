@@ -1,4 +1,5 @@
-using Products.Models;
+using Products.Models.Entities;
+using Products.Models.Queries;
 
 namespace Products.Abstractions.Repositories;
 

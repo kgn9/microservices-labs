@@ -1,35 +1,29 @@
-using Microsoft.Extensions.Options;
 using Npgsql;
 using Products.Abstractions.Repositories;
-using Products.Models;
+using Products.DataAccess.Extensions;
+using Products.Models.Entities;
+using Products.Models.Enums;
+using Products.Models.Payloads;
+using Products.Models.Queries;
 using System.Data;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 
-namespace Products.DataAccess;
+namespace Products.DataAccess.Repositories;
 
 public class OrderHistoryRepository : IOrderHistoryRepository
 {
-    private readonly NpgsqlDataSourceBuilder _dataSourceBuilder;
+    private readonly NpgsqlConnection _connection;
 
-    public OrderHistoryRepository(IOptions<DbConnection> options)
+    public OrderHistoryRepository(NpgsqlConnection connection)
     {
-        DbConnection parameters = options.Value;
-        string connectionString = $"""
-            Host = {parameters.Host};
-            Username = {parameters.Login};
-            Password = {parameters.Password};
-            Database = {parameters.Database};
-            """;
-
-        _dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
-        _dataSourceBuilder.MapEnum<OrderHistoryItemKind>(pgName: "order_state");
+        _connection = connection;
     }
 
-    public async Task<HistoryItem> AddRecordAsync(BigInteger orderId, OrderHistoryItemKind kind)
+    public async Task<HistoryItem> AddRecordAsync(BigInteger orderId, OrderHistoryItemKind kind, IHistoryItemPayload payload)
     {
-        await using NpgsqlDataSource dataSource = _dataSourceBuilder.Build();
-        using NpgsqlConnection connection = dataSource.OpenConnection();
+        await _connection.OpenAsync();
 
         const string sql = """
         INSERT INTO order_history (
@@ -46,26 +40,32 @@ public class OrderHistoryRepository : IOrderHistoryRepository
             order_history_item_payload
         """;
 
-        await using NpgsqlCommand command = connection.CreateCommand();
+        string serializedPayload = JsonSerializer.Serialize(payload);
+
+        await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
         command.AddParameter("order_id", orderId);
         command.AddParameter("created_at", DateTime.Now);
         command.AddParameter("kind", kind);
+        command.AddParameter("payload", serializedPayload);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
+
+        IHistoryItemPayload? deserializedPayload = JsonSerializer
+            .Deserialize<IHistoryItemPayload>(reader.GetString("order_history_item_payload"));
 
         return new HistoryItem(
             reader.GetInt64("order_id"),
             reader.GetFieldValue<OrderHistoryItemKind>("order_history_item_kind"),
-            reader.GetDateTime("order_history_item_created_at"));
+            reader.GetDateTime("order_history_item_created_at"),
+            deserializedPayload);
     }
 
     public async IAsyncEnumerable<HistoryItem> QueryHistoryItems(
         HistoryItemQuery query,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await using NpgsqlDataSource dataSource = _dataSourceBuilder.Build();
-        await using NpgsqlConnection connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         SELECT
@@ -83,7 +83,7 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         LIMIT :page_size;
         """;
 
-        await using NpgsqlCommand command = connection.CreateCommand();
+        await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
 
         var parameters = new Dictionary<string, object?>()
@@ -98,12 +98,16 @@ public class OrderHistoryRepository : IOrderHistoryRepository
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
 
+        IHistoryItemPayload? deserializedPayload = JsonSerializer
+            .Deserialize<IHistoryItemPayload>(reader.GetString("order_history_item_payload"));
+
         while (await reader.ReadAsync(cancellationToken))
         {
             yield return new HistoryItem(
                 reader.GetInt64("order_id"),
                 reader.GetFieldValue<OrderHistoryItemKind>("order_history_item_kind"),
-                reader.GetDateTime("order_history_item_created_at"));
+                reader.GetDateTime("order_history_item_created_at"),
+                deserializedPayload);
         }
     }
 }

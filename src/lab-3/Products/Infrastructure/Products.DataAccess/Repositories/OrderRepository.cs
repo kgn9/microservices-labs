@@ -1,35 +1,27 @@
-using Microsoft.Extensions.Options;
 using Npgsql;
 using Products.Abstractions.Repositories;
-using Products.Models;
+using Products.DataAccess.Extensions;
+using Products.Models.Entities;
+using Products.Models.Enums;
+using Products.Models.Queries;
 using System.Data;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
-namespace Products.DataAccess;
+namespace Products.DataAccess.Repositories;
 
 public class OrderRepository : IOrderRepository
 {
-    private readonly NpgsqlDataSourceBuilder _dataSourceBuilder;
+    private readonly NpgsqlConnection _connection;
 
-    public OrderRepository(IOptions<DbConnection> options)
+    public OrderRepository(NpgsqlConnection connection)
     {
-        DbConnection parameters = options.Value;
-        string connectionString = $"""
-            Host = {parameters.Host};
-            Username = {parameters.Login};
-            Password = {parameters.Password};
-            Database = {parameters.Database};
-            """;
-
-        _dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
-        _dataSourceBuilder.MapEnum<OrderState>(pgName: "order_state");
+        _connection = connection;
     }
 
     public async Task<Order> CreateOrderAsync(string createdBy)
     {
-        await using NpgsqlDataSource dataSource = _dataSourceBuilder.Build();
-        using NpgsqlConnection connection = dataSource.OpenConnection();
+        await _connection.OpenAsync();
 
         const string sql = """
         INSERT INTO orders (order_state, order_created_at, order_created_by)
@@ -37,9 +29,9 @@ public class OrderRepository : IOrderRepository
         RETURNING order_id, order_state, order_created_at, order_created_by;
         """;
 
-        await using NpgsqlCommand command = connection.CreateCommand();
+        await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
-        command.AddParameter("state", OrderState.CREATED);
+        command.AddParameter("state", OrderState.Created);
         command.AddParameter("created_at", DateTime.Now);
         command.AddParameter("created_by", createdBy);
 
@@ -56,8 +48,7 @@ public class OrderRepository : IOrderRepository
         OrderQuery query,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await using NpgsqlDataSource dataSource = _dataSourceBuilder.Build();
-        await using NpgsqlConnection connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         SELECT order_id, order_state, order_created_at, order_created_by
@@ -71,7 +62,7 @@ public class OrderRepository : IOrderRepository
         LIMIT :page_size;
         """;
 
-        await using NpgsqlCommand command = connection.CreateCommand();
+        await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
 
         var parameters = new Dictionary<string, object?>()
@@ -99,8 +90,7 @@ public class OrderRepository : IOrderRepository
 
     public async Task<Order> ChangeOrderStatus(BigInteger orderId, OrderState state)
     {
-        await using NpgsqlDataSource dataSource = _dataSourceBuilder.Build();
-        using NpgsqlConnection connection = dataSource.OpenConnection();
+        await _connection.OpenAsync();
 
         const string sql = """
         UPDATE orders
@@ -109,7 +99,7 @@ public class OrderRepository : IOrderRepository
         RETURNING order_id, order_state, order_created_at, order_created_by;
         """;
 
-        await using NpgsqlCommand command = connection.CreateCommand();
+        await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
         command.AddParameter("state", state);
         command.AddParameter("id", orderId);

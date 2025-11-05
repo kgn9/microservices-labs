@@ -1,8 +1,8 @@
 using Products.Abstractions.Repositories;
 using Products.Contracts;
-using Products.Models;
+using Products.Models.Entities;
 
-namespace Products.Application;
+namespace Products.Application.Services;
 
 public class ProductService : IProductService
 {

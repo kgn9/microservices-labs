@@ -1,33 +1,25 @@
-using Microsoft.Extensions.Options;
 using Npgsql;
 using Products.Abstractions.Repositories;
-using Products.Models;
+using Products.DataAccess.Extensions;
+using Products.Models.Entities;
+using Products.Models.Queries;
 using System.Data;
 using System.Runtime.CompilerServices;
 
-namespace Products.DataAccess;
+namespace Products.DataAccess.Repositories;
 
 public class ProductRepository : IProductRepository
 {
-    private readonly NpgsqlDataSourceBuilder _dataSourceBuilder;
+    private readonly NpgsqlConnection _connection;
 
-    public ProductRepository(IOptions<DbConnection> options)
+    public ProductRepository(NpgsqlConnection connection)
     {
-        DbConnection parameters = options.Value;
-        string connectionString = $"""
-            Host = {parameters.Host};
-            Username = {parameters.Login};
-            Password = {parameters.Password};
-            Database = {parameters.Database};
-            """;
-
-        _dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+        _connection = connection;
     }
 
     public async Task<Product> CreateProduct(string name, decimal price)
     {
-        await using NpgsqlDataSource dataSource = _dataSourceBuilder.Build();
-        using NpgsqlConnection connection = dataSource.OpenConnection();
+        await _connection.OpenAsync();
 
         const string sql = """
         INSERT INTO products (product_name, product_price)
@@ -35,7 +27,7 @@ public class ProductRepository : IProductRepository
         RETURNING product_id, product_name, product_price
         """;
 
-        await using NpgsqlCommand command = connection.CreateCommand();
+        await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
         command.AddParameter("name", name);
         command.AddParameter("price", price);
@@ -52,8 +44,7 @@ public class ProductRepository : IProductRepository
         ProductQuery query,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await using NpgsqlDataSource dataSource = _dataSourceBuilder.Build();
-        await using NpgsqlConnection connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         SELECT product_id, product_name, product_price
@@ -68,7 +59,7 @@ public class ProductRepository : IProductRepository
         LIMIT :page_size;
         """;
 
-        await using NpgsqlCommand command = connection.CreateCommand();
+        await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
 
         var parameters = new Dictionary<string, object?>()

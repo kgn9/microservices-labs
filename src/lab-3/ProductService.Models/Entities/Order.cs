@@ -1,6 +1,7 @@
+using Products.Models.Enums;
 using System.Numerics;
 
-namespace Products.Models;
+namespace Products.Models.Entities;
 
 public record Order(
     BigInteger Id,
