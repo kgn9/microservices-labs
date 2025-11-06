@@ -60,15 +60,18 @@ public class OrderService : IOrderService
         transaction.Complete();
     }
 
-    public async Task CreateOrder(string createdBy)
+    public async Task<Order> CreateOrder(string createdBy)
     {
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
         Order order = await _orderReposotiry.CreateOrderAsync(createdBy);
         HistoryOrderCreatedPayload payload = new(order.Id);
+
         await _orderHistoryRepository.AddRecordAsync(order.Id, OrderHistoryItemKind.Created, payload);
 
         transaction.Complete();
+
+        return order;
     }
 
     public async Task ProcessOrder(BigInteger orderId)
@@ -97,7 +100,22 @@ public class OrderService : IOrderService
         transaction.Complete();
     }
 
-    public void SearchOrderHistory(BigInteger orderId)
+    public async Task SearchOrderHistory(BigInteger orderId)
     {
+        HistoryItemQuery query = new([orderId], null, 0, 100);
+
+        CancellationTokenSource source = new();
+        IAsyncEnumerable<HistoryItem> historyItems = _orderHistoryRepository.QueryHistoryItems(query, source.Token);
+
+        await foreach (HistoryItem item in historyItems)
+        {
+            string historyRecord = $"""
+            Record: {item.Id}
+                Order: {item.OrderId}
+                Kind:  {item.Kind.ToString()}
+            """;
+
+            Console.WriteLine(historyRecord);
+        }
     }
 }

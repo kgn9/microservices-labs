@@ -1,10 +1,11 @@
+using Products.Models.Entities;
 using System.Numerics;
 
 namespace Products.Contracts;
 
 public interface IOrderService
 {
-    Task CreateOrder(string createdBy);
+    Task<Order> CreateOrder(string createdBy);
 
     Task AddProductToOrder(BigInteger orderId, BigInteger productId);
 
@@ -16,5 +17,5 @@ public interface IOrderService
 
     Task CancelOrder(BigInteger orderId);
 
-    void SearchOrderHistory(BigInteger orderId);
+    Task SearchOrderHistory(BigInteger orderId);
 }

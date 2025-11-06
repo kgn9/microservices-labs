@@ -4,7 +4,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Products.Application.Extensions;
+using Products.Contracts;
 using Products.DataAccess.Extensions;
+using Products.Models.Entities;
 using Products.Presentation.Console;
 
 HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -20,7 +22,7 @@ builder.Services.AddSingleton(configProvider);
 builder.Services.AddConfigUpdater(builder.Configuration);
 
 builder.Services.AddMigrations(builder.Configuration);
-builder.Services.AddConnection();
+builder.Services.AddConnection(builder.Configuration);
 builder.Services.AddRepositories();
 builder.Services.AddServices();
 
@@ -29,3 +31,24 @@ ServiceProvider provider = builder.Services.BuildServiceProvider();
 await provider.MigrationsUp();
 
 IHost app = builder.Build();
+
+// ConfigUpdater updater = app.Services.GetRequiredService<ConfigUpdater>();
+// await Task.Run(updater.UpdateConfigurationAsync);
+IProductService productService = app.Services.GetRequiredService<IProductService>();
+Product book = await productService.CreateProduct("book", 500);
+Product keyboard = await productService.CreateProduct("keyboard", 4000);
+Product earbuds = await productService.CreateProduct("earbuds", 3000);
+
+IOrderService orderService = app.Services.GetRequiredService<IOrderService>();
+Order order = await orderService.CreateOrder("Test app");
+await orderService.AddProductToOrder(order.Id, book.Id);
+await orderService.AddProductToOrder(order.Id, keyboard.Id);
+await orderService.AddProductToOrder(order.Id, earbuds.Id);
+
+// await orderService.RemoveProductFromOrder(order.Id, book.Id);
+await orderService.ProcessOrder(order.Id);
+await orderService.CompleteOrder(order.Id);
+
+await orderService.SearchOrderHistory(order.Id);
+
+app.Run();

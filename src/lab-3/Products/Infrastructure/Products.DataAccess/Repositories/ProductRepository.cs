@@ -19,7 +19,8 @@ public class ProductRepository : IProductRepository
 
     public async Task<Product> CreateProduct(string name, decimal price)
     {
-        await _connection.OpenAsync();
+        if (_connection.State != ConnectionState.Open)
+            await _connection.OpenAsync();
 
         const string sql = """
         INSERT INTO products (product_name, product_price)
@@ -33,6 +34,7 @@ public class ProductRepository : IProductRepository
         command.AddParameter("price", price);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
+        await reader.ReadAsync();
 
         return new Product(
             reader.GetInt64("product_id"),
@@ -44,7 +46,8 @@ public class ProductRepository : IProductRepository
         ProductQuery query,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await _connection.OpenAsync(cancellationToken);
+        if (_connection.State != ConnectionState.Open)
+            await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         SELECT product_id, product_name, product_price
@@ -75,6 +78,7 @@ public class ProductRepository : IProductRepository
         command.AddParameters(parameters);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync();
 
         while (await reader.ReadAsync(cancellationToken))
         {

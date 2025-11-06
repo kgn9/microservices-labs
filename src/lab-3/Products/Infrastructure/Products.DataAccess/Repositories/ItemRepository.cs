@@ -19,7 +19,8 @@ public class ItemRepository : IItemRepository
 
     public async Task<Item> AddItemAsync(Item item)
     {
-        await _connection.OpenAsync();
+        if (_connection.State != ConnectionState.Open)
+            await _connection.OpenAsync();
 
         const string sql = """
         INSERT INTO order_items (
@@ -50,6 +51,7 @@ public class ItemRepository : IItemRepository
         command.AddParameters(parameters);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
+        await reader.ReadAsync();
 
         return new Item(
             reader.GetInt64("order_item_id"),
@@ -62,7 +64,8 @@ public class ItemRepository : IItemRepository
         ItemQuery query,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await _connection.OpenAsync(cancellationToken);
+        if (_connection.State != ConnectionState.Open)
+            await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         SELECT
@@ -94,6 +97,7 @@ public class ItemRepository : IItemRepository
         command.AddParameters(parameters);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
+        await reader.ReadAsync();
 
         while (await reader.ReadAsync(cancellationToken))
         {

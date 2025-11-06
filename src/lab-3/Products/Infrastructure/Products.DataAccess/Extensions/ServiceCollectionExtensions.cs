@@ -1,6 +1,7 @@
 using FluentMigrator.Runner;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Products.Abstractions.Repositories;
 using Products.DataAccess.Migrations;
@@ -15,11 +16,14 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        string? connStr = configuration.GetSection("AppSettings")["ConnectionString"];
+        Console.WriteLine(connStr ?? "Connection is null on Migrations");
+
         services
             .AddFluentMigratorCore()
             .ConfigureRunner(runner => runner
                 .AddPostgres()
-                .WithGlobalConnectionString(configuration.GetConnectionString("DefaultConnection"))
+                .WithGlobalConnectionString(configuration.GetSection("AppSettings")["ConnectionString"])
                 .WithMigrationsIn(typeof(IMigrationAssemblyMarker).Assembly));
 
         return services;
@@ -35,17 +39,21 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    public static IServiceCollection AddConnection(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddConnection(this IServiceCollection services, IConfiguration configuration)
     {
-        var builder = new NpgsqlDataSourceBuilder(connectionString);
-        builder.MapEnum<OrderHistoryItemKind>(pgName: "order_history_item_kind");
-        builder.MapEnum<OrderState>(pgName: "order_state");
+        services.AddSingleton(provider =>
+        {
+            IOptions<Connection> options = provider.GetRequiredService<IOptions<Connection>>();
+            Connection connection = options.Value;
 
-        NpgsqlDataSource dataSource = builder.Build();
+            var builder = new NpgsqlDataSourceBuilder(configuration.GetSection("AppSettings")["ConnectionString"]);
+            builder.MapEnum<OrderHistoryItemKind>(pgName: "order_history_item_kind");
+            builder.MapEnum<OrderState>(pgName: "order_state");
 
-        services.AddSingleton(dataSource);
+            return builder.Build();
+        });
 
-        services.AddTransient(provider =>
+        services.AddScoped(provider =>
             provider.GetRequiredService<NpgsqlDataSource>().CreateConnection());
 
         return services;

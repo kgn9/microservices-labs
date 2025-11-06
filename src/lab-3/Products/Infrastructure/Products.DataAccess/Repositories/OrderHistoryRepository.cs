@@ -23,7 +23,8 @@ public class OrderHistoryRepository : IOrderHistoryRepository
 
     public async Task<HistoryItem> AddRecordAsync(BigInteger orderId, OrderHistoryItemKind kind, IHistoryItemPayload payload)
     {
-        await _connection.OpenAsync();
+        if (_connection.State != ConnectionState.Open)
+            await _connection.OpenAsync();
 
         const string sql = """
         INSERT INTO order_history (
@@ -31,7 +32,7 @@ public class OrderHistoryRepository : IOrderHistoryRepository
             order_history_item_created_at,
             order_history_item_kind,
             order_history_item_payload)
-        VALUES (:order_id, :created_at, :kind, :payload)
+        VALUES (:order_id, :created_at, :kind, :payload::jsonb)
         RETURNING 
             order_history_item_id,
             order_id,
@@ -50,11 +51,13 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         command.AddParameter("payload", serializedPayload);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
+        await reader.ReadAsync();
 
         IHistoryItemPayload? deserializedPayload = JsonSerializer
             .Deserialize<IHistoryItemPayload>(reader.GetString("order_history_item_payload"));
 
         return new HistoryItem(
+            reader.GetInt64("order_history_item_id"),
             reader.GetInt64("order_id"),
             reader.GetFieldValue<OrderHistoryItemKind>("order_history_item_kind"),
             reader.GetDateTime("order_history_item_created_at"),
@@ -65,7 +68,8 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         HistoryItemQuery query,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await _connection.OpenAsync(cancellationToken);
+        if (_connection.State != ConnectionState.Open)
+            await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         SELECT
@@ -77,8 +81,7 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         FROM order_history
         WHERE 
             (order_history_item_id > :cursor) AND
-            (order_history_item_id = ANY (:ids)) AND
-            (order_history_item_kind LIKE :kind)
+            (cardinality(:ids) = 0 OR order_id = ANY (:ids))
         ORDER BY order_history_item_id
         LIMIT :page_size;
         """;
@@ -90,7 +93,7 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         {
             { "cursor", query.Cursor },
             { "ids", query.Ids },
-            { "kind", query.Kind },
+            { "kind", query.Kind ?? OrderHistoryItemKind.Created },
             { "page_size", query.PageSize },
         };
 
@@ -98,12 +101,15 @@ public class OrderHistoryRepository : IOrderHistoryRepository
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
 
-        IHistoryItemPayload? deserializedPayload = JsonSerializer
-            .Deserialize<IHistoryItemPayload>(reader.GetString("order_history_item_payload"));
-
         while (await reader.ReadAsync(cancellationToken))
         {
+            IHistoryItemPayload? deserializedPayload = JsonSerializer
+                .Deserialize<IHistoryItemPayload>(reader.GetString("order_history_item_payload"));
+
+            Console.WriteLine(reader.GetString("order_history_item_kind"));
+
             yield return new HistoryItem(
+                reader.GetInt64("order_history_item_id"),
                 reader.GetInt64("order_id"),
                 reader.GetFieldValue<OrderHistoryItemKind>("order_history_item_kind"),
                 reader.GetDateTime("order_history_item_created_at"),

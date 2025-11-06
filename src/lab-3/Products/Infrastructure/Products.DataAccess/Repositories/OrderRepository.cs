@@ -21,7 +21,8 @@ public class OrderRepository : IOrderRepository
 
     public async Task<Order> CreateOrderAsync(string createdBy)
     {
-        await _connection.OpenAsync();
+        if (_connection.State != ConnectionState.Open)
+            await _connection.OpenAsync();
 
         const string sql = """
         INSERT INTO orders (order_state, order_created_at, order_created_by)
@@ -36,19 +37,21 @@ public class OrderRepository : IOrderRepository
         command.AddParameter("created_by", createdBy);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
+        await reader.ReadAsync();
 
         return new Order(
             reader.GetInt64("order_id"),
-            reader.GetFieldValue<OrderState>("order_status"),
-            reader.GetDateTime("created_at"),
-            reader.GetString("created_by"));
+            reader.GetFieldValue<OrderState>("order_state"),
+            reader.GetDateTime("order_created_at"),
+            reader.GetString("order_created_by"));
     }
 
     public async IAsyncEnumerable<Order> QueryOrdersAsync(
         OrderQuery query,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await _connection.OpenAsync(cancellationToken);
+        if (_connection.State != ConnectionState.Open)
+            await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         SELECT order_id, order_state, order_created_at, order_created_by
@@ -77,20 +80,22 @@ public class OrderRepository : IOrderRepository
         command.AddParameters(parameters);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync();
 
         while (await reader.ReadAsync(cancellationToken))
         {
             yield return new Order(
                 reader.GetInt64("order_id"),
-                reader.GetFieldValue<OrderState>("order_status"),
-                reader.GetDateTime("created_at"),
-                reader.GetString("created_by"));
+                reader.GetFieldValue<OrderState>("order_state"),
+                reader.GetDateTime("order_created_at"),
+                reader.GetString("order_created_by"));
         }
     }
 
     public async Task<Order> ChangeOrderStatus(BigInteger orderId, OrderState state)
     {
-        await _connection.OpenAsync();
+        if (_connection.State != ConnectionState.Open)
+            await _connection.OpenAsync();
 
         const string sql = """
         UPDATE orders
@@ -105,11 +110,12 @@ public class OrderRepository : IOrderRepository
         command.AddParameter("id", orderId);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
+        await reader.ReadAsync();
 
         return new Order(
             reader.GetInt64("order_id"),
-            reader.GetFieldValue<OrderState>("order_status"),
-            reader.GetDateTime("created_at"),
-            reader.GetString("created_by"));
+            reader.GetFieldValue<OrderState>("order_state"),
+            reader.GetDateTime("order_created_at"),
+            reader.GetString("order_created_by"));
     }
 }
