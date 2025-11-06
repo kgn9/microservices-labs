@@ -26,7 +26,7 @@
     <Project Path="src/lab-3/Products/Infrastructure/Products.DataAccess/Products.DataAccess.csproj" />
   </Folder>
   <Folder Name="/src/lab-3/Products/Presentation/">
-    <Project Path="src/lab-3/Products/Presentation/Products.Presentation/Products.Presentation.csproj" />
+    <Project Path="src/lab-3/Products/Presentation/Products.Presentation.Grpc/Products.Presentation.Grpc.csproj" />
   </Folder>
   <Folder Name="/src/lab-4/" />
   <Folder Name="/src/lab-5/" />
