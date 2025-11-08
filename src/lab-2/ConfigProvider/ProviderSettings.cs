@@ -1,6 +1,6 @@
 namespace ConfigProvider;
 
-public class Settings
+public class ProviderSettings
 {
     public TimeSpan Interval { get; set; }
 }
