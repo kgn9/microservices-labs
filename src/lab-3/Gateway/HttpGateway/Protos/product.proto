@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+option csharp_namespace = "Grpc.Clients.Product";
+
+package product;
+
+service ProductService {
+    rpc CreateProduct(CreateProductRequest) returns (CreateProductResponse);
+    rpc QueryProducts(QueryProductsRequest) returns (stream QueryProductsResponse);
+}
+
+message CreateProductRequest {
+    string name = 1;
+    int64 price = 2;
+}
+
+message CreateProductResponse {
+    int64 id = 1;
+    string name = 2;
+    int64 price = 3;
+}
+
+message QueryProductsRequest {
+    int32 page_size = 1;
+}
+
+message QueryProductsResponse {
+    int64 id = 1;
+    string name = 2;
+    int64 price = 3;
+}

@@ -16,7 +16,6 @@ public class OrderController : ControllerBase
     }
 
     [HttpPost]
-    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<OrderDto>> AddOrderAsync(
         [FromBody] OrderDto orderDto)
@@ -27,18 +26,16 @@ public class OrderController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<OrdersQueryResult> QueryOrdersAsync(
+    public async Task<ActionResult<OrdersQueryResult>> QueryOrdersAsync(
         [FromQuery] int pageSize)
     {
         IAsyncEnumerable<OrderDto> dtos = _orderClient.QueryOrdersAsync(pageSize);
 
-        return Ok(new OrdersQueryResult(dtos.ToBlockingEnumerable()));
+        return Ok(new OrdersQueryResult(await dtos.ToArrayAsync()));
     }
 
     [HttpPost("/{orderId}")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult> AddItemAsync(
         [FromRoute] long orderId,
@@ -50,7 +47,6 @@ public class OrderController : ControllerBase
     }
 
     [HttpDelete("/{orderId}")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult> RemoveItemAsync(
         [FromRoute] long orderId,
@@ -62,7 +58,6 @@ public class OrderController : ControllerBase
     }
 
     [HttpPut]
-    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult> UpdateOrderStateAsync(
         [FromBody] UpdateOrderStateDto dto)
@@ -73,14 +68,13 @@ public class OrderController : ControllerBase
     }
 
     [HttpGet("/{orderId}/history")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public ActionResult<HistoryQueryResult> QueryOrderHistoryAsync(
+    public async Task<ActionResult<HistoryQueryResult>> QueryOrderHistoryAsync(
         [FromRoute] long orderId,
         [FromQuery] int pageSize)
     {
         IAsyncEnumerable<IHistoryItemDto> items = _orderClient.QueryOrderHistoryAsync(orderId, pageSize);
 
-        return Ok(new HistoryQueryResult(items.ToBlockingEnumerable()));
+        return Ok(new HistoryQueryResult(await items.ToArrayAsync()));
     }
 }
