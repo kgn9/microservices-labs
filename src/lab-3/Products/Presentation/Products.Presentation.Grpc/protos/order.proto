@@ -13,11 +13,21 @@ service OrderService {
     rpc SearchHistory(SearchHistoryRequest) returns (SearchHistoryResponse);
 }
 
+enum OrderState {
+    ORDER_STATE_UNSPECIFIED = 0;
+    ORDER_STATE_CREATED = 1;
+    ORDER_STATE_PROCESSING = 2;
+    ORDER_STATE_COMPLETED = 3;
+}
+
 message CreateOrderRequest {
     string created_by = 1;
 }
 
 message CreateOrderResponse {
+    int64 id = 1;
+    OrderState state = 2;
+    string created_by = 4;
 }
 
 message AddProductToOrderRequest {

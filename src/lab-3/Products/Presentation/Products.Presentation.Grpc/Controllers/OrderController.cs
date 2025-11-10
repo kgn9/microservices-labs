@@ -1,6 +1,7 @@
 using Grpc.Core;
 using Products.Api.Contracts;
 using Products.Contracts;
+using Products.Models.Entities;
 
 namespace Products.Presentation.Grpc.Controllers;
 
@@ -17,9 +18,12 @@ public class OrderController : OrderService.OrderServiceBase
         CreateOrderRequest request,
         ServerCallContext context)
     {
-        await _orderService.CreateOrder(request.CreatedBy);
-
-        return new CreateOrderResponse();
+        Order order = await _orderService.CreateOrder(request.CreatedBy);
+        return new CreateOrderResponse(
+            order.Id,
+            order.State,
+            order.CreatedAt,
+            order.CreateBy);
     }
 
     public override async Task<AddProductToOrderResponse> AddProductToOrder(

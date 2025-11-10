@@ -11,7 +11,9 @@
     <Project Path="src/lab-2/ConfigLoader/ConfigLoader.csproj" />
     <Project Path="src/lab-2/ConfigProvider/ConfigProvider.csproj" />
   </Folder>
-  <Folder Name="/src/lab-3/">
+  <Folder Name="/src/lab-3/" />
+  <Folder Name="/src/lab-3/Gateway/">
+    <Project Path="src/lab-3/Gateway/HttpGateway/HttpGateway.csproj" />
   </Folder>
   <Folder Name="/src/lab-3/Products/">
     <File Path="src/lab-2/docker-compose.yaml" />
