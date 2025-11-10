@@ -2,33 +2,29 @@
   <Folder Name="/common/" />
   <Folder Name="/src/" />
   <Folder Name="/src/lab-1/">
-    <Project Path="src/lab-1/TaskOne/TaskOne.csproj" />
-    <Project Path="src/lab-1/TaskThree/TaskThree.csproj" />
-    <Project Path="src/lab-1/TaskTwo/TaskTwo.csproj" />
   </Folder>
   <Folder Name="/src/lab-2/">
     <Project Path="src/lab-2/ConfigDisplay/ConfigDisplay.csproj" />
     <Project Path="src/lab-2/ConfigLoader/ConfigLoader.csproj" />
     <Project Path="src/lab-2/ConfigProvider/ConfigProvider.csproj" />
   </Folder>
-  <Folder Name="/src/lab-3/" />
+  <Folder Name="/src/lab-3/">
+    <File Path="src/lab-3/docker-compose.yaml" />
+  </Folder>
   <Folder Name="/src/lab-3/Gateway/">
     <Project Path="src/lab-3/Gateway/HttpGateway/HttpGateway.csproj" />
   </Folder>
   <Folder Name="/src/lab-3/Products/">
-    <File Path="src/lab-2/docker-compose.yaml" />
+    <Project Path="src/lab-3/Products/Products.Application/Products.Application.csproj" />
+    <Project Path="src/lab-3/Products/Products.Abstractions/Products.Abstractions.csproj" />
+    <Project Path="src/lab-3/Products/Products.Contracts/Products.Contracts.csproj" />
+    <Project Path="src/lab-3/Products/Products.Models/Products.Models.csproj" />
   </Folder>
-  <Folder Name="/src/lab-3/Products/Application/">
-    <Project Path="src/lab-3/PorductService/Products.Application.csproj" />
-    <Project Path="src/lab-3/ProductService.Abstractions/Products.Abstractions.csproj" />
-    <Project Path="src/lab-3/ProductService.Contracts/Products.Contracts.csproj" />
-    <Project Path="src/lab-3/ProductService.Models/Products.Models.csproj" />
+  <Folder Name="/src/lab-3/Infrastructure/">
+    <Project Path="src/lab-3/Infrastructure/Products.DataAccess/Products.DataAccess.csproj" />
   </Folder>
-  <Folder Name="/src/lab-3/Products/Infrastructure/">
-    <Project Path="src/lab-3/Products/Infrastructure/Products.DataAccess/Products.DataAccess.csproj" />
-  </Folder>
-  <Folder Name="/src/lab-3/Products/Presentation/">
-    <Project Path="src/lab-3/Products/Presentation/Products.Presentation.Grpc/Products.Presentation.Grpc.csproj" />
+  <Folder Name="/src/lab-3/Presentation/">
+    <Project Path="src/lab-3/Presentation/Products.Presentation.Grpc/Products.Presentation.Grpc.csproj" />
   </Folder>
   <Folder Name="/src/lab-4/" />
   <Folder Name="/src/lab-5/" />

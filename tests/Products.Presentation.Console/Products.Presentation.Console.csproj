@@ -17,8 +17,10 @@
     </None>
     <ProjectReference Include="..\..\src\lab-2\ConfigLoader\ConfigLoader.csproj" />
     <ProjectReference Include="..\..\src\lab-2\ConfigProvider\ConfigProvider.csproj" />
-    <ProjectReference Include="..\..\src\lab-3\PorductService\Products.Application.csproj" />
-    <ProjectReference Include="..\..\src\lab-3\Products\Infrastructure\Products.DataAccess\Products.DataAccess.csproj" />
+    <ProjectReference Include="..\..\src\lab-3\Products\Products.Application\Products.Application.csproj" />
+    <ProjectReference Include="..\..\src\lab-3\Infrastructure\Products.DataAccess\Products.DataAccess.csproj" />
+    <ProjectReference Include="..\..\src\lab-3\Products\Products.Contracts\Products.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\lab-3\Products\Products.Models\Products.Models.csproj" />
   </ItemGroup>
 
 </Project>

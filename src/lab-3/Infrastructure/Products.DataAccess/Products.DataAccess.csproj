@@ -1,13 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-  </PropertyGroup>
-
   <ItemGroup>
-    <ProjectReference Include="..\..\..\ProductService.Abstractions\Products.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Products\Products.Abstractions\Products.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Products\Products.Models\Products.Models.csproj" />
   </ItemGroup>
 
   <ItemGroup>
