@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace HttpGateway.Models;
+namespace HttpGateway.Models.HistoryItems;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(HistoryOrderCreatedDto), typeDiscriminator: "created")]

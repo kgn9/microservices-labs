@@ -1,10 +1,9 @@
 using Products.Models.Enums;
-using System.Numerics;
 
 namespace Products.Models.Queries;
 
 public record OrderQuery(
-    BigInteger[] Ids,
+    long[] Ids,
     OrderState State,
     string CreatedBy,
     int Cursor,

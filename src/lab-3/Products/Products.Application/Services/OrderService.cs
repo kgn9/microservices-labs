@@ -4,7 +4,6 @@ using Products.Models.Entities;
 using Products.Models.Enums;
 using Products.Models.Payloads;
 using Products.Models.Queries;
-using System.Numerics;
 using System.Transactions;
 
 namespace Products.Application.Services;
@@ -25,7 +24,7 @@ public class OrderService : IOrderService
         _orderHistoryRepository = orderHistoryRepository;
     }
 
-    public async Task AddProductToOrder(BigInteger orderId, BigInteger productId)
+    public async Task AddProductToOrder(long orderId, long productId)
     {
         Item item = new(0, orderId, productId, 1);
 
@@ -38,7 +37,7 @@ public class OrderService : IOrderService
         transaction.Complete();
     }
 
-    public async Task CancelOrder(BigInteger orderId)
+    public async Task CancelOrder(long orderId)
     {
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
@@ -49,7 +48,7 @@ public class OrderService : IOrderService
         transaction.Complete();
     }
 
-    public async Task CompleteOrder(BigInteger orderId)
+    public async Task CompleteOrder(long orderId)
     {
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
@@ -65,7 +64,7 @@ public class OrderService : IOrderService
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
         Order order = await _orderReposotiry.CreateOrderAsync(createdBy);
-        HistoryOrderCreatedPayload payload = new(order.Id);
+        HistoryOrderCreatedPayload payload = new(order.CreateBy);
 
         await _orderHistoryRepository.AddRecordAsync(order.Id, OrderHistoryItemKind.Created, payload);
 
@@ -74,7 +73,7 @@ public class OrderService : IOrderService
         return order;
     }
 
-    public async Task ProcessOrder(BigInteger orderId)
+    public async Task ProcessOrder(long orderId)
     {
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
@@ -85,7 +84,7 @@ public class OrderService : IOrderService
         transaction.Complete();
     }
 
-    public async Task RemoveProductFromOrder(BigInteger orderId, BigInteger productId)
+    public async Task RemoveProductFromOrder(long orderId, long productId)
     {
         ItemQuery query = new([orderId], [productId], false, 0, 1);
 
@@ -100,7 +99,7 @@ public class OrderService : IOrderService
         transaction.Complete();
     }
 
-    public async Task SearchOrderHistory(BigInteger orderId)
+    public async IAsyncEnumerable<HistoryItem> SearchOrderHistory(long orderId)
     {
         HistoryItemQuery query = new([orderId], null, 0, 100);
 
@@ -116,6 +115,8 @@ public class OrderService : IOrderService
             """;
 
             Console.WriteLine(historyRecord);
+
+            yield return item;
         }
     }
 }

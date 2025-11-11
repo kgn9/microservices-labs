@@ -5,7 +5,6 @@ using Products.Models.Entities;
 using Products.Models.Enums;
 using Products.Models.Queries;
 using System.Data;
-using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace Products.DataAccess.Repositories;
@@ -92,7 +91,7 @@ public class OrderRepository : IOrderRepository
         }
     }
 
-    public async Task<Order> ChangeOrderStatus(BigInteger orderId, OrderState state)
+    public async Task<Order> ChangeOrderStatus(long orderId, OrderState state)
     {
         if (_connection.State != ConnectionState.Open)
             await _connection.OpenAsync();

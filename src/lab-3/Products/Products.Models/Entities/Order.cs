@@ -1,10 +1,9 @@
 using Products.Models.Enums;
-using System.Numerics;
 
 namespace Products.Models.Entities;
 
 public record Order(
-    BigInteger Id,
+    long Id,
     OrderState State,
     DateTime CreatedAt,
     string CreateBy);

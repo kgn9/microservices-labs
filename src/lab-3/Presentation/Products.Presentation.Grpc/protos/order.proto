@@ -1,7 +1,8 @@
 syntax = "proto3";
-package products.api.contracts;
 
-option csharp_namespace = "Products.Api.Contracts";
+option csharp_namespace = "Grpc.Servers.Order";
+
+package order;
 
 service OrderService {
     rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
@@ -10,7 +11,9 @@ service OrderService {
     rpc StartProcessingOrder(StartProcessingOrderRequest) returns (StartProcessingOrderResponse);
     rpc CompleteOrder(CompleteOrderRequest) returns (CompleteOrderResponse);
     rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
-    rpc SearchHistory(SearchHistoryRequest) returns (SearchHistoryResponse);
+    rpc QueryOrders(QueryOrdersRequest) returns (stream QueryOrdersResponse);
+    rpc SearchHistory(SearchHistoryRequest) returns (stream SearchHistoryResponse);
+    rpc TestMessage(TestMessageRequest) returns (TestMessageResponse);
 }
 
 enum OrderState {
@@ -27,6 +30,7 @@ message CreateOrderRequest {
 message CreateOrderResponse {
     int64 id = 1;
     OrderState state = 2;
+    int32 created_at = 3;
     string created_by = 4;
 }
 
@@ -67,9 +71,52 @@ message CancelOrderRequest {
 message CancelOrderResponse {
 }
 
+message QueryOrdersRequest {
+    int64 page_size = 1;
+}
+
+message QueryOrdersResponse {
+    int64 order_id = 1;
+    OrderState state = 2;
+    int32 created_at = 3;
+    string created_by = 4;
+}
+
 message SearchHistoryRequest {
     int64 order_id = 1;
+    int32 page_size = 2;
 }
 
 message SearchHistoryResponse {
+    int64 id = 1;
+    int64 order_id = 2;
+    int32 created_at = 3;
+
+    oneof record_detail {
+        OrderCreatedHistory created = 4;
+        OrderStatusChangedHistory status_changed = 5;
+        OrderItemChangedHistory item_changed = 6;
+    }
+}
+
+message OrderCreatedHistory {
+    string created_by = 1;
+}
+
+message OrderStatusChangedHistory {
+    OrderState old_status = 1;
+    OrderState new_status = 2;
+}
+
+message OrderItemChangedHistory {
+    int64 product_id = 1;
+    int32 quantity_delta = 2;
+}
+
+message TestMessageRequest {
+    string message = 1;
+}
+
+message TestMessageResponse {
+    string message = 1;
 }

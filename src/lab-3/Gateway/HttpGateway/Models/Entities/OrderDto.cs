@@ -1,6 +1,6 @@
 using Grpc.Clients.Order;
 
-namespace HttpGateway.Models;
+namespace HttpGateway.Models.Entities;
 
 public record class OrderDto(
     long Id,

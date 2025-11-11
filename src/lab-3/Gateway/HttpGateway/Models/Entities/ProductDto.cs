@@ -1,4 +1,4 @@
-namespace HttpGateway.Models;
+namespace HttpGateway.Models.Entities;
 
 public record class ProductDto(
     long Id,

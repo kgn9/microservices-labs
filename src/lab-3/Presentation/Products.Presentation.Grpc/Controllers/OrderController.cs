@@ -1,7 +1,9 @@
 using Grpc.Core;
-using Products.Api.Contracts;
+using Grpc.Servers.Order;
 using Products.Contracts;
 using Products.Models.Entities;
+using Products.Models.Enums;
+using Products.Models.Payloads;
 
 namespace Products.Presentation.Grpc.Controllers;
 
@@ -19,11 +21,14 @@ public class OrderController : OrderService.OrderServiceBase
         ServerCallContext context)
     {
         Order order = await _orderService.CreateOrder(request.CreatedBy);
-        return new CreateOrderResponse(
-            order.Id,
-            order.State,
-            order.CreatedAt,
-            order.CreateBy);
+
+        return new CreateOrderResponse
+        {
+            Id = order.Id,
+            State = (global::Grpc.Servers.Order.OrderState)order.State,
+            CreatedAt = order.CreatedAt.Millisecond,
+            CreatedBy = order.CreateBy,
+        };
     }
 
     public override async Task<AddProductToOrderResponse> AddProductToOrder(
@@ -71,12 +76,58 @@ public class OrderController : OrderService.OrderServiceBase
         return new StartProcessingOrderResponse();
     }
 
-    public override async Task<SearchHistoryResponse> SearchHistory(
+    public override async Task SearchHistory(
         SearchHistoryRequest request,
+        IServerStreamWriter<SearchHistoryResponse> responseStream,
         ServerCallContext context)
     {
-        await _orderService.SearchOrderHistory(request.OrderId);
+        IAsyncEnumerable<HistoryItem> items = _orderService.SearchOrderHistory(request.OrderId);
 
-        return new SearchHistoryResponse();
+        await foreach (HistoryItem item in items)
+        {
+            var response = new SearchHistoryResponse
+            {
+                Id = item.Id,
+                OrderId = item.OrderId,
+                CreatedAt = item.CreatedAt.Millisecond,
+            };
+
+            switch (item.Kind)
+            {
+                case OrderHistoryItemKind.Created:
+                {
+                    var payload = item.Payload as HistoryOrderCreatedPayload;
+
+                    if (payload is not null)
+                        response.Created.CreatedBy = payload.CreatedBy;
+
+                    break;
+                }
+
+                case OrderHistoryItemKind.StateChanged:
+                {
+                    var payload = item.Payload as HistoryStateChangedPayload;
+
+                    if (payload is not null)
+                        response.StatusChanged.NewStatus = (global::Grpc.Servers.Order.OrderState)payload.CurrentState;
+
+                    break;
+                }
+            }
+
+            await responseStream.WriteAsync(response);
+        }
+    }
+
+    public override Task<TestMessageResponse> TestMessage(
+        TestMessageRequest request,
+        ServerCallContext context)
+    {
+        Console.WriteLine(request.Message);
+
+        return Task.FromResult(new TestMessageResponse
+        {
+            Message = $"Message revieved by Server:\n\t{request.Message}",
+        });
     }
 }

@@ -1,19 +1,23 @@
 using Grpc.Clients.Order;
 using Grpc.Core;
 using Grpc.Net.Client;
-using HttpGateway.Models;
+using HttpGateway.Models.Entities;
+using HttpGateway.Models.HistoryItems;
 
 namespace HttpGateway.Clients;
 
 public class OrderClient
 {
     private readonly OrderService.OrderServiceClient _client;
+    private readonly ILogger<OrderClient> _logger;
 
-    public OrderClient()
+    public OrderClient(OrderService.OrderServiceClient client, ILogger<OrderClient> logger)
     {
-        using var channel = GrpcChannel.ForAddress("http://localhost:8081");
+        var channel = GrpcChannel.ForAddress("http://localhost:8081");
 
-        _client = new(channel);
+        _client = new OrderService.OrderServiceClient(channel);
+
+        _logger = logger;
     }
 
     public async Task<OrderDto> CreateOrderAsync(OrderDto orderDto)
@@ -121,5 +125,19 @@ public class OrderClient
                     break;
             }
         }
+    }
+
+    public string TestMessage(string message)
+    {
+        _logger.LogInformation($"Recieved Message: {message}");
+
+        TestMessageResponse response = _client.TestMessage(new TestMessageRequest
+        {
+            Message = "Client: " + message,
+        });
+
+        _logger.LogInformation($"Recieved Response: {response.Message}");
+
+        return response.Message;
     }
 }

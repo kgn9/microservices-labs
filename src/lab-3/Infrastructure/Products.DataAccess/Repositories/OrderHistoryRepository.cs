@@ -6,7 +6,6 @@ using Products.Models.Enums;
 using Products.Models.Payloads;
 using Products.Models.Queries;
 using System.Data;
-using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 
@@ -21,7 +20,7 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         _connection = connection;
     }
 
-    public async Task<HistoryItem> AddRecordAsync(BigInteger orderId, OrderHistoryItemKind kind, IHistoryItemPayload payload)
+    public async Task<HistoryItem> AddRecordAsync(long orderId, OrderHistoryItemKind kind, IHistoryItemPayload payload)
     {
         if (_connection.State != ConnectionState.Open)
             await _connection.OpenAsync();

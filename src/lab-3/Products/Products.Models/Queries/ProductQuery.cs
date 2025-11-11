@@ -1,9 +1,7 @@
-using System.Numerics;
-
 namespace Products.Models.Queries;
 
 public record class ProductQuery(
-    BigInteger[] Ids,
+    long[] Ids,
     int? MinPrice,
     int? MaxPrice,
     string? NameSubstr,

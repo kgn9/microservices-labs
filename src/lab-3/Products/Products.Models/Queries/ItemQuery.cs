@@ -1,10 +1,8 @@
-using System.Numerics;
-
 namespace Products.Models.Queries;
 
 public record class ItemQuery(
-    BigInteger[] OrderIds,
-    BigInteger[] ProductIds,
+    long[] OrderIds,
+    long[] ProductIds,
     bool Deleted,
     int Cursor,
     int PageSize);

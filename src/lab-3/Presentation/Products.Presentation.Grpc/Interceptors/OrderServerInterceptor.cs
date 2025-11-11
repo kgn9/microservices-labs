@@ -1,14 +1,13 @@
 using Grpc.Core;
 using Grpc.Core.Interceptors;
-using Grpc.Core.Logging;
 
 namespace Products.Presentation.Grpc.Interceptors;
 
 public class OrderServerInterceptor : Interceptor
 {
-    private readonly ILogger _logger;
+    private readonly ILogger<OrderServerInterceptor> _logger;
 
-    public OrderServerInterceptor(ILogger logger)
+    public OrderServerInterceptor(ILogger<OrderServerInterceptor> logger)
     {
         _logger = logger;
     }
@@ -18,7 +17,7 @@ public class OrderServerInterceptor : Interceptor
         ServerCallContext context,
         UnaryServerMethod<TRequest, TResponse> continuation)
     {
-        _logger.Info($"Call: {context.Method}");
+        _logger.LogInformation($"Call: {context.Method}");
 
         try
         {
@@ -26,7 +25,7 @@ public class OrderServerInterceptor : Interceptor
         }
         catch (Exception ex)
         {
-            _logger.Error(ex, $"Error thrown by {context.Method}.");
+            _logger.LogError(ex, $"Error thrown by {context.Method}.");
             throw;
         }
     }

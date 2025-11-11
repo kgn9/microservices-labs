@@ -1,5 +1,3 @@
-using System.Numerics;
-
 namespace Products.Models.Payloads;
 
-public record class HistoryOrderCreatedPayload(BigInteger OrderId) : IHistoryItemPayload;
+public record class HistoryOrderCreatedPayload(string CreatedBy) : IHistoryItemPayload;

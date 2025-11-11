@@ -1,7 +1,6 @@
 using Grpc.Clients.Product;
 using Grpc.Core;
-using Grpc.Net.Client;
-using HttpGateway.Models;
+using HttpGateway.Models.Entities;
 
 namespace HttpGateway.Clients;
 
@@ -9,11 +8,9 @@ public class ProductClient
 {
     private readonly ProductService.ProductServiceClient _client;
 
-    public ProductClient()
+    public ProductClient(ProductService.ProductServiceClient client)
     {
-        using var channel = GrpcChannel.ForAddress("http://localhost:8081");
-
-        _client = new(channel);
+        _client = client;
     }
 
     public async Task<ProductDto> CreateProductAsync(ProductDto productDto)

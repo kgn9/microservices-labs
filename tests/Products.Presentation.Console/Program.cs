@@ -49,6 +49,17 @@ await orderService.AddProductToOrder(order.Id, earbuds.Id);
 await orderService.ProcessOrder(order.Id);
 await orderService.CompleteOrder(order.Id);
 
-await orderService.SearchOrderHistory(order.Id);
+IAsyncEnumerable<HistoryItem> items = orderService.SearchOrderHistory(order.Id);
+
+await foreach (HistoryItem item in items)
+{
+    string historyRecord = $"""
+    Record: {item.Id}
+        Order: {item.OrderId}
+        Kind:  {item.Kind.ToString()}
+    """;
+
+    Console.WriteLine(historyRecord);
+}
 
 app.Run();

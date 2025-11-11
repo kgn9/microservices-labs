@@ -1,5 +1,6 @@
 using HttpGateway.Clients;
-using HttpGateway.Models;
+using HttpGateway.Models.Entities;
+using HttpGateway.Models.QueryResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HttpGateway.Controllers;

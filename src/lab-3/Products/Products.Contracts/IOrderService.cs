@@ -1,5 +1,4 @@
 using Products.Models.Entities;
-using System.Numerics;
 
 namespace Products.Contracts;
 
@@ -7,15 +6,15 @@ public interface IOrderService
 {
     Task<Order> CreateOrder(string createdBy);
 
-    Task AddProductToOrder(BigInteger orderId, BigInteger productId);
+    Task AddProductToOrder(long orderId, long productId);
 
-    Task RemoveProductFromOrder(BigInteger orderId, BigInteger productId);
+    Task RemoveProductFromOrder(long orderId, long productId);
 
-    Task ProcessOrder(BigInteger orderId);
+    Task ProcessOrder(long orderId);
 
-    Task CompleteOrder(BigInteger orderId);
+    Task CompleteOrder(long orderId);
 
-    Task CancelOrder(BigInteger orderId);
+    Task CancelOrder(long orderId);
 
-    Task SearchOrderHistory(BigInteger orderId);
+    IAsyncEnumerable<HistoryItem> SearchOrderHistory(long orderId);
 }
