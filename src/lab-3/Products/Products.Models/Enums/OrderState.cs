@@ -2,7 +2,8 @@ namespace Products.Models.Enums;
 
 public enum OrderState
 {
-    Created = 1,
+    Unspecified,
+    Created,
     Processing,
     Completed,
     Canceled,

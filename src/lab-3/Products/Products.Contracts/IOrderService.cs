@@ -16,5 +16,7 @@ public interface IOrderService
 
     Task CancelOrder(long orderId);
 
+    IAsyncEnumerable<Order> QueryOrdersAsync(int pageSize);
+
     IAsyncEnumerable<HistoryItem> SearchOrderHistory(long orderId);
 }

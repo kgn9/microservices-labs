@@ -57,9 +57,9 @@ public class OrderRepository : IOrderRepository
         FROM orders
         WHERE 
             (order_id > :cursor) AND
-            (order_id = ANY (:ids)) AND
-            (order_state LIKE :state) AND
-            (order_created_by LIKE :created_by)
+            (cardinality(:ids) = 0 OR order_id = ANY (:ids)) AND
+            (:created_by IS NULL OR order_created_by LIKE :created_by)
+            (:state IS NULL OR order_state LIKE :state) AND
         ORDER BY order_id
         LIMIT :page_size;
         """;

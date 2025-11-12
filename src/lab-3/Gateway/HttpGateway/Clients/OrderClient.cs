@@ -31,7 +31,7 @@ public class OrderClient
             response.Id,
             response.State,
             response.CreatedBy,
-            new DateTime(response.CreatedAt));
+            response.CreatedAt.ToDateTime());
     }
 
     public async Task AddItemAsync(long orderId, long productId)
@@ -91,11 +91,11 @@ public class OrderClient
                 response.OrderId,
                 response.State,
                 response.CreatedBy,
-                new DateTime(response.CreatedAt));
+                response.CreatedAt.ToDateTime());
         }
     }
 
-    public async IAsyncEnumerable<IHistoryItemDto> QueryOrderHistoryAsync(long orderId, int pageSize)
+    public async IAsyncEnumerable<HistoryItemDto> QueryOrderHistoryAsync(long orderId, int pageSize)
     {
         using AsyncServerStreamingCall<SearchHistoryResponse> stream = _client.SearchHistory(
             new SearchHistoryRequest
@@ -106,24 +106,33 @@ public class OrderClient
 
         await foreach (SearchHistoryResponse? response in stream.ResponseStream.ReadAllAsync())
         {
+            var dto = new HistoryItemDto
+            {
+                Id = response.Id,
+                OrderId = response.OrderId,
+                CreatedAt = response.CreatedAt.ToDateTime(),
+            };
+
             switch (response.RecordDetailCase)
             {
                 case SearchHistoryResponse.RecordDetailOneofCase.Created:
-                    yield return new HistoryOrderCreatedDto(response.Created.CreatedBy);
+                    dto.Item = new HistoryOrderCreated(response.Created.CreatedBy);
                     break;
 
                 case SearchHistoryResponse.RecordDetailOneofCase.StatusChanged:
-                    yield return new HistoryStateChangedDto(response.StatusChanged.NewStatus);
+                    dto.Item = new HistoryStateChanged(response.StatusChanged.NewStatus);
                     break;
 
                 case SearchHistoryResponse.RecordDetailOneofCase.ItemChanged:
                     OrderItemChangedHistory itemChanged = response.ItemChanged;
-                    yield return new HistoryItemChangedDto(itemChanged.ProductId, itemChanged.QuantityDelta);
+                    dto.Item = new HistoryItemChanged(itemChanged.ProductId, itemChanged.QuantityDelta);
                     break;
 
                 default:
                     break;
             }
+
+            yield return dto;
         }
     }
 

@@ -1,6 +1,5 @@
 using HttpGateway.Clients;
 using HttpGateway.Models.Entities;
-using HttpGateway.Models.HistoryItems;
 using HttpGateway.Models.QueryResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -39,7 +38,7 @@ public class OrderController : ControllerBase
         return Ok(new OrdersQueryResult(await dtos.ToArrayAsync()));
     }
 
-    [HttpPost("/{orderId}")]
+    [HttpPost("{orderId}")]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult> AddItemAsync(
         [FromRoute] long orderId,
@@ -50,7 +49,7 @@ public class OrderController : ControllerBase
         return Ok();
     }
 
-    [HttpDelete("/{orderId}")]
+    [HttpDelete("{orderId}")]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult> RemoveItemAsync(
         [FromRoute] long orderId,
@@ -71,13 +70,13 @@ public class OrderController : ControllerBase
         return Ok();
     }
 
-    [HttpGet("/{orderId}/history")]
+    [HttpGet("{orderId}/history")]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<HistoryQueryResult>> QueryOrderHistoryAsync(
         [FromRoute] long orderId,
         [FromQuery] int pageSize)
     {
-        IAsyncEnumerable<IHistoryItemDto> items = _orderClient.QueryOrderHistoryAsync(orderId, pageSize);
+        IAsyncEnumerable<HistoryItemDto> items = _orderClient.QueryOrderHistoryAsync(orderId, pageSize);
 
         return Ok(new HistoryQueryResult(await items.ToArrayAsync()));
     }

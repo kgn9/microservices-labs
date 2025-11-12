@@ -1,3 +1,5 @@
+using Grpc.Core;
+
 namespace HttpGateway.Middlewares;
 
 public class GrpcExceptionToHttpCodeMiddleware : IMiddleware
@@ -8,9 +10,9 @@ public class GrpcExceptionToHttpCodeMiddleware : IMiddleware
         {
             await next(context);
         }
-        catch
+        catch (RpcException e)
         {
-            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            context.Response.StatusCode = (int)e.StatusCode;
         }
     }
 }

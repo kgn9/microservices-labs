@@ -99,6 +99,19 @@ public class OrderService : IOrderService
         transaction.Complete();
     }
 
+    public async IAsyncEnumerable<Order> QueryOrdersAsync(int pageSize)
+    {
+        OrderQuery query = new([], null, null, 0, pageSize);
+
+        CancellationTokenSource source = new();
+        IAsyncEnumerable<Order> orders = _orderReposotiry.QueryOrdersAsync(query, source.Token);
+
+        await foreach (Order order in orders)
+        {
+            yield return order;
+        }
+    }
+
     public async IAsyncEnumerable<HistoryItem> SearchOrderHistory(long orderId)
     {
         HistoryItemQuery query = new([orderId], null, 0, 100);

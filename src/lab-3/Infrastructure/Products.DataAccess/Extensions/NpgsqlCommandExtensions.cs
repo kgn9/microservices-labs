@@ -7,7 +7,7 @@ public static class NpgsqlCommandExtensions
     public static void AddParameter(
         this NpgsqlCommand command, string name, object? value)
     {
-        command.Parameters.Add(new NpgsqlParameter(name, value));
+        command.Parameters.Add(new NpgsqlParameter(name, value ?? DBNull.Value));
     }
 
     public static void AddParameters(
@@ -15,6 +15,6 @@ public static class NpgsqlCommandExtensions
         IEnumerable<KeyValuePair<string, object?>> parameters)
     {
         foreach (KeyValuePair<string, object?> p in parameters)
-            command.Parameters.Add(new NpgsqlParameter(p.Key, p.Value));
+            command.Parameters.Add(new NpgsqlParameter(p.Key, p.Value ?? DBNull.Value));
     }
 }

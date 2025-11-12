@@ -11,12 +11,11 @@ builder.Services.AddRepositories();
 builder.Services.AddServices();
 builder.Services.AddPresentation();
 
-// ServiceProvider provider = builder.Services.BuildServiceProvider();
-
-// await provider.MigrationsUp();
 WebApplication app = builder.Build();
+
+await app.Services.MigrationsUp();
 
 app.UseRouting();
 app.UsePresentation();
 
-await app.RunAsync();
+app.Run();

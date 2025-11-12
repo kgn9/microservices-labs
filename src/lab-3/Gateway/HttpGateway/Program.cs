@@ -13,10 +13,7 @@ builder.Services.AddGrpcClients();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.ConfigureSwaggerGen(conf =>
-{
-    conf.UseAllOfForInheritance();
-});
+builder.Services.ConfigureSwaggerGen(conf => conf.UseAllOfForInheritance());
 
 WebApplication app = builder.Build();
 

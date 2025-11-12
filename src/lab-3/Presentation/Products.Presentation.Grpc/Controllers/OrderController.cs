@@ -1,3 +1,4 @@
+using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Grpc.Servers.Order;
 using Products.Contracts;
@@ -26,7 +27,7 @@ public class OrderController : OrderService.OrderServiceBase
         {
             Id = order.Id,
             State = (global::Grpc.Servers.Order.OrderState)order.State,
-            CreatedAt = order.CreatedAt.Millisecond,
+            CreatedAt = Timestamp.FromDateTime(order.CreatedAt),
             CreatedBy = order.CreateBy,
         };
     }
@@ -76,6 +77,27 @@ public class OrderController : OrderService.OrderServiceBase
         return new StartProcessingOrderResponse();
     }
 
+    public override async Task QueryOrders(
+        QueryOrdersRequest request,
+        IServerStreamWriter<QueryOrdersResponse> responseStream,
+        ServerCallContext context)
+    {
+        IAsyncEnumerable<Order> orders = _orderService.QueryOrdersAsync((int)request.PageSize);
+
+        await foreach (Order order in orders)
+        {
+            var response = new QueryOrdersResponse
+            {
+                OrderId = order.Id,
+                State = (global::Grpc.Servers.Order.OrderState)order.State,
+                CreatedAt = Timestamp.FromDateTime(order.CreatedAt),
+                CreatedBy = order.CreateBy,
+            };
+
+            await responseStream.WriteAsync(response);
+        }
+    }
+
     public override async Task SearchHistory(
         SearchHistoryRequest request,
         IServerStreamWriter<SearchHistoryResponse> responseStream,
@@ -89,7 +111,7 @@ public class OrderController : OrderService.OrderServiceBase
             {
                 Id = item.Id,
                 OrderId = item.OrderId,
-                CreatedAt = item.CreatedAt.Millisecond,
+                CreatedAt = Timestamp.FromDateTime(item.CreatedAt),
             };
 
             switch (item.Kind)
@@ -99,7 +121,12 @@ public class OrderController : OrderService.OrderServiceBase
                     var payload = item.Payload as HistoryOrderCreatedPayload;
 
                     if (payload is not null)
-                        response.Created.CreatedBy = payload.CreatedBy;
+                    {
+                        response.Created = new OrderCreatedHistory
+                        {
+                            CreatedBy = payload.CreatedBy,
+                        };
+                    }
 
                     break;
                 }
@@ -109,7 +136,42 @@ public class OrderController : OrderService.OrderServiceBase
                     var payload = item.Payload as HistoryStateChangedPayload;
 
                     if (payload is not null)
-                        response.StatusChanged.NewStatus = (global::Grpc.Servers.Order.OrderState)payload.CurrentState;
+                    {
+                        response.StatusChanged = new OrderStatusChangedHistory
+                        {
+                            NewStatus = (global::Grpc.Servers.Order.OrderState)payload.CurrentState,
+                        };
+                    }
+
+                    break;
+                }
+
+                case OrderHistoryItemKind.ItemAdded:
+                {
+                    var payload = item.Payload as HistoryItemAddedPayload;
+
+                    if (payload is not null)
+                    {
+                        response.ItemChanged = new OrderItemChangedHistory
+                        {
+                            ProductId = payload.ItemId,
+                        };
+                    }
+
+                    break;
+                }
+
+                case OrderHistoryItemKind.ItemRemoved:
+                {
+                    var payload = item.Payload as HistoryItemRemovedPayload;
+
+                    if (payload is not null)
+                    {
+                        response.ItemChanged = new OrderItemChangedHistory
+                        {
+                            ProductId = payload.ItemId,
+                        };
+                    }
 
                     break;
                 }

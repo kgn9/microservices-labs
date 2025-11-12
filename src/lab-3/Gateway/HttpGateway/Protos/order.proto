@@ -4,6 +4,8 @@ option csharp_namespace = "Grpc.Clients.Order";
 
 package order;
 
+import "google/protobuf/timestamp.proto";
+
 service OrderService {
     rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
     rpc AddProductToOrder(AddProductToOrderRequest) returns (AddProductToOrderResponse);
@@ -30,7 +32,7 @@ message CreateOrderRequest {
 message CreateOrderResponse {
     int64 id = 1;
     OrderState state = 2;
-    int32 created_at = 3;
+    google.protobuf.Timestamp created_at = 3;
     string created_by = 4;
 }
 
@@ -78,7 +80,7 @@ message QueryOrdersRequest {
 message QueryOrdersResponse {
     int64 order_id = 1;
     OrderState state = 2;
-    int32 created_at = 3;
+    google.protobuf.Timestamp created_at = 3;
     string created_by = 4;
 }
 
@@ -90,7 +92,7 @@ message SearchHistoryRequest {
 message SearchHistoryResponse {
     int64 id = 1;
     int64 order_id = 2;
-    int32 created_at = 3;
+    google.protobuf.Timestamp created_at = 3;
 
     oneof record_detail {
         OrderCreatedHistory created = 4;
