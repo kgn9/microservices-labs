@@ -13,7 +13,7 @@ public static class ServiceCollectionExtensions
         services.AddGrpcClient<OrderService.OrderServiceClient>((provider, conf) =>
         {
             IOptions<GrpcClientConfig> options = provider.GetRequiredService<IOptions<GrpcClientConfig>>();
-            conf.Address = new Uri("http://localhost:5140");
+            conf.Address = new Uri(options.Value.Address);
         });
         services.AddGrpcClient<ProductService.ProductServiceClient>((provider, conf) =>
         {
@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions
         });
 
         services.AddScoped<OrderClient>();
+        services.AddScoped<ProductClient>();
 
         return services;
     }

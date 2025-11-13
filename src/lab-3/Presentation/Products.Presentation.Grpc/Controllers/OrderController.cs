@@ -5,6 +5,7 @@ using Products.Contracts;
 using Products.Models.Entities;
 using Products.Models.Enums;
 using Products.Models.Payloads;
+using Products.Models.Queries;
 
 namespace Products.Presentation.Grpc.Controllers;
 
@@ -28,7 +29,7 @@ public class OrderController : OrderService.OrderServiceBase
             Id = order.Id,
             State = (global::Grpc.Servers.Order.OrderState)order.State,
             CreatedAt = Timestamp.FromDateTime(order.CreatedAt),
-            CreatedBy = order.CreateBy,
+            CreatedBy = order.CreatedBy,
         };
     }
 
@@ -82,7 +83,9 @@ public class OrderController : OrderService.OrderServiceBase
         IServerStreamWriter<QueryOrdersResponse> responseStream,
         ServerCallContext context)
     {
-        IAsyncEnumerable<Order> orders = _orderService.QueryOrdersAsync((int)request.PageSize);
+        OrderQuery query = new([], null, null, 0, (int)request.PageSize);
+
+        IAsyncEnumerable<Order> orders = _orderService.QueryOrdersAsync(query);
 
         await foreach (Order order in orders)
         {
@@ -91,7 +94,7 @@ public class OrderController : OrderService.OrderServiceBase
                 OrderId = order.Id,
                 State = (global::Grpc.Servers.Order.OrderState)order.State,
                 CreatedAt = Timestamp.FromDateTime(order.CreatedAt),
-                CreatedBy = order.CreateBy,
+                CreatedBy = order.CreatedBy,
             };
 
             await responseStream.WriteAsync(response);
@@ -103,7 +106,9 @@ public class OrderController : OrderService.OrderServiceBase
         IServerStreamWriter<SearchHistoryResponse> responseStream,
         ServerCallContext context)
     {
-        IAsyncEnumerable<HistoryItem> items = _orderService.SearchOrderHistory(request.OrderId);
+        HistoryItemQuery query = new([request.OrderId], null, 0, request.PageSize);
+
+        IAsyncEnumerable<HistoryItem> items = _orderService.SearchOrderHistory(query);
 
         await foreach (HistoryItem item in items)
         {

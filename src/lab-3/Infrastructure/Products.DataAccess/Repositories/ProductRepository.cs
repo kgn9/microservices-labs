@@ -1,4 +1,5 @@
 using Npgsql;
+using NpgsqlTypes;
 using Products.Abstractions.Repositories;
 using Products.DataAccess.Extensions;
 using Products.Models.Entities;
@@ -17,7 +18,7 @@ public class ProductRepository : IProductRepository
         _connection = connection;
     }
 
-    public async Task<Product> CreateProduct(string name, decimal price)
+    public async Task<Product> CreateProduct(Product product)
     {
         if (_connection.State != ConnectionState.Open)
             await _connection.OpenAsync();
@@ -30,8 +31,8 @@ public class ProductRepository : IProductRepository
 
         await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
-        command.AddParameter("name", name);
-        command.AddParameter("price", price);
+        command.AddParameter("name", product.Name);
+        command.AddParameter("price", product.Price);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
         await reader.ReadAsync();
@@ -54,10 +55,10 @@ public class ProductRepository : IProductRepository
         FROM products
         WHERE 
             (product_id > :cursor) AND
-            (product_id = ANY (:ids)) AND
-            (product_price > :min_price) AND
-            (product_price < :max_price) AND
-            (product_name LIKE '%' + :name_substr + '%')
+            (cardinality(:ids) = 0 OR product_id = ANY (:ids)) AND
+            (:min_price IS NULL OR product_price > :min_price) AND
+            (:max_price IS NULL OR product_price < :max_price) AND
+            (:name_substr IS NULL OR product_name LIKE :name_substr)
         ORDER BY product_id
         LIMIT :page_size;
         """;
@@ -65,20 +66,14 @@ public class ProductRepository : IProductRepository
         await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
 
-        var parameters = new Dictionary<string, object?>()
-        {
-            { "cursor", query.Cursor },
-            { "ids", query.Ids },
-            { "min_price", query.MinPrice },
-            { "max_price", query.MaxPrice },
-            { "name_substr", query.NameSubstr },
-            { "page_size", query.PageSize },
-        };
-
-        command.AddParameters(parameters);
+        command.AddParameter("cursor", query.Cursor);
+        command.AddParameter("ids", query.Ids);
+        command.AddParameter("min_price", query.MinPrice, dbType: NpgsqlDbType.Money);
+        command.AddParameter("max_price", query.MaxPrice, dbType: NpgsqlDbType.Money);
+        command.AddParameter("name_substr", query.NameSubstr, dbType: NpgsqlDbType.Text);
+        command.AddParameter("page_size", query.PageSize);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
-        await reader.ReadAsync();
 
         while (await reader.ReadAsync(cancellationToken))
         {

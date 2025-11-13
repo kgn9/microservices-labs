@@ -1,4 +1,5 @@
 using Npgsql;
+using NpgsqlTypes;
 using Products.Abstractions.Repositories;
 using Products.DataAccess.Extensions;
 using Products.Models.Entities;
@@ -77,9 +78,9 @@ public class ItemRepository : IItemRepository
         FROM order_items
         WHERE 
             (order_item_id > :cursor) AND
-            (order_id = ANY (:order_ids)) AND
-            (product_id = ANY (:product_ids)) AND
-            (order_item_deleted = :deleted)
+            (cardinality(:order_ids) = 0 OR order_id = ANY (:order_ids)) AND
+            (cardinality(:product_ids) = 0 OR product_id = ANY (:product_ids)) AND
+            (:deleted IS NULL OR order_item_deleted = :deleted)
         ORDER BY order_item_id
         LIMIT :page_size;
         """;
@@ -87,17 +88,13 @@ public class ItemRepository : IItemRepository
         await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
 
-        var parameters = new Dictionary<string, object?>()
-        {
-            { "order_id", query.OrderIds },
-            { "product_id", query.ProductIds },
-            { "deleted", query.Deleted },
-        };
-
-        command.AddParameters(parameters);
+        command.AddParameter("cursor", query.Cursor);
+        command.AddParameter("order_ids", query.OrderIds, dbType: NpgsqlDbType.Array | NpgsqlDbType.Bigint);
+        command.AddParameter("product_ids", query.ProductIds, dbType: NpgsqlDbType.Array | NpgsqlDbType.Bigint);
+        command.AddParameter("deleted", query.Deleted, dbType: NpgsqlDbType.Boolean);
+        command.AddParameter("page_size", query.PageSize);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
-        await reader.ReadAsync();
 
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -107,5 +104,25 @@ public class ItemRepository : IItemRepository
                 reader.GetInt64("product_id"),
                 reader.GetInt16("order_item_quantity"));
         }
+    }
+
+    public async Task RemoveItemAsync(long itemId)
+    {
+        if (_connection.State != ConnectionState.Open)
+            await _connection.OpenAsync();
+
+        const string sql = """
+        UPDATE order_items
+        SET order_item_deleted = TRUE
+        WHERE order_item_id = :id
+        """;
+
+        await using NpgsqlCommand command = _connection.CreateCommand();
+
+        command.CommandText = sql;
+
+        command.AddParameter("id", itemId);
+
+        await command.ExecuteNonQueryAsync();
     }
 }

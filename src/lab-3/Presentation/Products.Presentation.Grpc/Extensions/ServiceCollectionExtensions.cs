@@ -15,7 +15,10 @@ public static class ServiceCollectionExtensions
     public static IApplicationBuilder UsePresentation(this IApplicationBuilder builder)
     {
         builder.UseEndpoints(endpoints =>
-            endpoints.MapGrpcService<OrderController>());
+        {
+            endpoints.MapGrpcService<OrderController>();
+            endpoints.MapGrpcService<ProductController>();
+        });
 
         return builder;
     }

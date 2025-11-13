@@ -1,4 +1,5 @@
 using Products.Models.Entities;
+using Products.Models.Queries;
 
 namespace Products.Contracts;
 
@@ -16,7 +17,9 @@ public interface IOrderService
 
     Task CancelOrder(long orderId);
 
-    IAsyncEnumerable<Order> QueryOrdersAsync(int pageSize);
+    IAsyncEnumerable<Order> QueryOrdersAsync(OrderQuery query);
 
-    IAsyncEnumerable<HistoryItem> SearchOrderHistory(long orderId);
+    IAsyncEnumerable<HistoryItem> SearchOrderHistory(HistoryItemQuery query);
+
+    IAsyncEnumerable<Item> SearchItems(ItemQuery query);
 }

@@ -1,6 +1,5 @@
 using Grpc.Clients.Order;
 using Grpc.Core;
-using Grpc.Net.Client;
 using HttpGateway.Models.Entities;
 using HttpGateway.Models.HistoryItems;
 
@@ -13,10 +12,7 @@ public class OrderClient
 
     public OrderClient(OrderService.OrderServiceClient client, ILogger<OrderClient> logger)
     {
-        var channel = GrpcChannel.ForAddress("http://localhost:8081");
-
-        _client = new OrderService.OrderServiceClient(channel);
-
+        _client = client;
         _logger = logger;
     }
 

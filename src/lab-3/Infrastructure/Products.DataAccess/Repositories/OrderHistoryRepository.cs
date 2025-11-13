@@ -80,7 +80,8 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         FROM order_history
         WHERE 
             (order_history_item_id > :cursor) AND
-            (cardinality(:ids) = 0 OR order_id = ANY (:ids))
+            (cardinality(:ids) = 0 OR order_id = ANY (:ids)) AND
+            (:kind IS NULL OR order_history_item_kind = :kind)
         ORDER BY order_history_item_id
         LIMIT :page_size;
         """;
@@ -88,15 +89,10 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
 
-        var parameters = new Dictionary<string, object?>()
-        {
-            { "cursor", query.Cursor },
-            { "ids", query.Ids },
-            { "kind", query.Kind ?? OrderHistoryItemKind.Created },
-            { "page_size", query.PageSize },
-        };
-
-        command.AddParameters(parameters);
+        command.AddParameter("cursor", query.Cursor);
+        command.AddParameter("ids", query.Ids);
+        command.AddParameter("kind", query.Kind, dataTypeName: "order_history_item_kind");
+        command.AddParameter("page_size", query.PageSize);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
 
@@ -110,7 +106,7 @@ public class OrderHistoryRepository : IOrderHistoryRepository
             yield return new HistoryItem(
                 reader.GetInt64("order_history_item_id"),
                 reader.GetInt64("order_id"),
-                reader.GetFieldValue<OrderHistoryItemKind>("order_history_item_kind"),
+                await reader.GetFieldValueAsync<OrderHistoryItemKind>("order_history_item_kind", cancellationToken),
                 reader.GetDateTime("order_history_item_created_at"),
                 deserializedPayload);
         }

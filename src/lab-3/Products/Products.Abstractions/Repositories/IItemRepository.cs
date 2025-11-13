@@ -9,4 +9,6 @@ public interface IItemRepository
 
     IAsyncEnumerable<Item> QueryItems(
         ItemQuery query, CancellationToken cancellationToken);
+
+    Task RemoveItemAsync(long itemId);
 }

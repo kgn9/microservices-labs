@@ -3,10 +3,12 @@ using ConfigProvider;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Products.Application.Extensions;
 using Products.Contracts;
 using Products.DataAccess.Extensions;
 using Products.Models.Entities;
+using Products.Models.Queries;
 using Products.Presentation.Console;
 
 HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -25,6 +27,8 @@ builder.Services.AddMigrations(builder.Configuration);
 builder.Services.AddConnection(builder.Configuration);
 builder.Services.AddRepositories();
 builder.Services.AddServices();
+builder.Services.AddLogging();
+builder.Logging.AddConsole();
 
 ServiceProvider provider = builder.Services.BuildServiceProvider();
 
@@ -45,11 +49,29 @@ await orderService.AddProductToOrder(order.Id, book.Id);
 await orderService.AddProductToOrder(order.Id, keyboard.Id);
 await orderService.AddProductToOrder(order.Id, earbuds.Id);
 
-// await orderService.RemoveProductFromOrder(order.Id, book.Id);
+ItemQuery itemQuery = new([], [], null, 0, 200);
+IAsyncEnumerable<Item> orderItems = orderService.SearchItems(itemQuery);
+
+await foreach (Item item in orderItems)
+{
+    string orderItem = $"""
+    ORDER ITEM: {item.Id}
+        Order: {item.OrderId}
+        Product: {item.ProductId}
+    """;
+
+    Console.WriteLine(orderItem);
+}
+
+Console.WriteLine($"OrderId: {order.Id}; ProductId: {book.Id}");
+
+await orderService.RemoveProductFromOrder(order.Id, book.Id);
+
 await orderService.ProcessOrder(order.Id);
 await orderService.CompleteOrder(order.Id);
 
-IAsyncEnumerable<HistoryItem> items = orderService.SearchOrderHistory(order.Id);
+HistoryItemQuery query = new([order.Id], null, 0, 200);
+IAsyncEnumerable<HistoryItem> items = orderService.SearchOrderHistory(query);
 
 await foreach (HistoryItem item in items)
 {

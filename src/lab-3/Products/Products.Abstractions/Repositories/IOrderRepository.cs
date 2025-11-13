@@ -6,10 +6,10 @@ namespace Products.Abstractions.Repositories;
 
 public interface IOrderRepository
 {
-    Task<Order> CreateOrderAsync(string createdBy);
+    Task<Order> CreateOrderAsync(Order order);
 
     IAsyncEnumerable<Order> QueryOrdersAsync(
         OrderQuery query, CancellationToken cancellationToken);
 
-    Task<Order> ChangeOrderStatus(long orderId, OrderState state);
+    Task<Order> ChangeOrderStatus(long orderId, OrderState newState);
 }
