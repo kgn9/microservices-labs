@@ -1,23 +1,25 @@
 using ConfigLoader.Models;
 using Microsoft.Extensions.Options;
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 
 namespace ConfigLoader;
 
 public class ManualConfigLoader : IConfigLoader
 {
     private readonly HttpClient _httpClient;
-    private readonly IOptions<Settings> _options;
+    private readonly IOptions<LoaderSettings> _options;
 
     public ManualConfigLoader(
         HttpClient httpClient,
-        IOptions<Settings> options)
+        IOptions<LoaderSettings> options)
     {
         _httpClient = httpClient;
         _options = options;
     }
 
-    public async IAsyncEnumerable<KeyValuePair<string, string?>> GetConfigElements()
+    public async IAsyncEnumerable<KeyValuePair<string, string?>> GetConfigElements(
+        [EnumeratorCancellation] CancellationToken token)
     {
         int pageSize = _options.Value.PageSize;
         string? pageToken = null;
@@ -27,7 +29,7 @@ public class ManualConfigLoader : IConfigLoader
             string url = $"/configurations?pageSize={pageSize}&pageToken={pageToken}";
             HttpResponseMessage response = await _httpClient.GetAsync(url);
 
-            ConfigurationPage page = await response.Content.ReadFromJsonAsync<ConfigurationPage>();
+            ConfigurationPage page = await response.Content.ReadFromJsonAsync<ConfigurationPage>(token);
             pageToken = page.PageToken;
 
             foreach (ConfigurationItemDto item in page.Items)

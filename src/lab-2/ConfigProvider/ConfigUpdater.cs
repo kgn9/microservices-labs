@@ -7,12 +7,12 @@ public class ConfigUpdater
 {
     private readonly IConfigLoader _configLoader;
     private readonly CustomConfigurationProvider _configurationProvider;
-    private readonly IOptions<Settings> _options;
+    private readonly IOptions<ProviderSettings> _options;
 
     public ConfigUpdater(
         IConfigLoader configLoader,
         CustomConfigurationProvider configurationProvider,
-        IOptions<Settings> options)
+        IOptions<ProviderSettings> options)
     {
         _configLoader = configLoader;
         _configurationProvider = configurationProvider;
@@ -26,7 +26,8 @@ public class ConfigUpdater
 
         do
         {
-            Dictionary<string, string?> data = await _configLoader.GetConfigElements()
+            CancellationTokenSource source = new();
+            Dictionary<string, string?> data = await _configLoader.GetConfigElements(source.Token)
                 .ToDictionaryAsync(x => x.Key, x => x.Value);
 
             _configurationProvider.Reload(data);

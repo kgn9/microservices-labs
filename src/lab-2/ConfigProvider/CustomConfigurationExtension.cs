@@ -17,7 +17,7 @@ public static class CustomConfigurationExtension
 
     public static IServiceCollection AddConfigUpdater(this IServiceCollection collection, IConfiguration config)
     {
-        collection.Configure<Settings>(config.GetSection("AppSettings"));
+        collection.Configure<ProviderSettings>(config.GetSection("Config"));
         collection.AddSingleton<ConfigUpdater>();
 
         return collection;
