@@ -6,5 +6,5 @@ namespace ConfigLoader;
 public interface IConfigApiClient
 {
     [Get("/configurations")]
-    Task<ConfigurationPage> GetConfigElements(int pageSize, string? pageToken);
+    Task<ConfigurationPage> GetConfigElements(int pageSize, string? pageToken, CancellationToken token);
 }

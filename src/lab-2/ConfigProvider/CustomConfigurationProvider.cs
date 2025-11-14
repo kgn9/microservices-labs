@@ -13,7 +13,6 @@ public class CustomConfigurationProvider : ConfigurationProvider
         if (newData.OrderBy(x => x.Key).SequenceEqual(Data.OrderBy(x => x.Key)))
             return;
         Data = newData;
-        Load();
         OnReload();
     }
 
