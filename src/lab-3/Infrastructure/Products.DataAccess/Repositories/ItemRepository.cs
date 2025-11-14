@@ -18,10 +18,10 @@ public class ItemRepository : IItemRepository
         _connection = connection;
     }
 
-    public async Task<Item> AddItemAsync(Item item)
+    public async Task<Item> AddItemAsync(Item item, CancellationToken cancellationToken)
     {
         if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync();
+            await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         INSERT INTO order_items (
@@ -51,8 +51,8 @@ public class ItemRepository : IItemRepository
 
         command.AddParameters(parameters);
 
-        await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
-        await reader.ReadAsync();
+        await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
 
         return new Item(
             reader.GetInt64("order_item_id"),
@@ -94,7 +94,7 @@ public class ItemRepository : IItemRepository
         command.AddParameter("deleted", query.Deleted, dbType: NpgsqlDbType.Boolean);
         command.AddParameter("page_size", query.PageSize);
 
-        await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
+        await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
 
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -106,10 +106,10 @@ public class ItemRepository : IItemRepository
         }
     }
 
-    public async Task RemoveItemAsync(long itemId)
+    public async Task RemoveItemAsync(long itemId, CancellationToken cancellationToken)
     {
         if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync();
+            await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         UPDATE order_items
@@ -123,6 +123,6 @@ public class ItemRepository : IItemRepository
 
         command.AddParameter("id", itemId);
 
-        await command.ExecuteNonQueryAsync();
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 }

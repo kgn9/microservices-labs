@@ -5,21 +5,21 @@ namespace Products.Contracts;
 
 public interface IOrderService
 {
-    Task<Order> CreateOrder(string createdBy);
+    Task<Order> CreateOrder(string createdBy, CancellationToken cancellationToken);
 
-    Task AddProductToOrder(long orderId, long productId);
+    Task AddProductToOrder(long orderId, long productId, CancellationToken cancellationToken);
 
-    Task RemoveProductFromOrder(long orderId, long productId);
+    Task RemoveProductFromOrder(long orderId, long productId, CancellationToken cancellationToken);
 
-    Task ProcessOrder(long orderId);
+    Task ProcessOrder(long orderId, CancellationToken cancellationToken);
 
-    Task CompleteOrder(long orderId);
+    Task CompleteOrder(long orderId, CancellationToken cancellationToken);
 
-    Task CancelOrder(long orderId);
+    Task CancelOrder(long orderId, CancellationToken cancellationToken);
 
-    IAsyncEnumerable<Order> QueryOrdersAsync(OrderQuery query);
+    IAsyncEnumerable<Order> QueryOrdersAsync(OrderQuery query, CancellationToken cancellationToken);
 
-    IAsyncEnumerable<HistoryItem> SearchOrderHistory(HistoryItemQuery query);
+    IAsyncEnumerable<HistoryItem> SearchOrderHistory(HistoryItemQuery query, CancellationToken cancellationToken);
 
-    IAsyncEnumerable<Item> SearchItems(ItemQuery query);
+    IAsyncEnumerable<Item> SearchItems(ItemQuery query, CancellationToken cancellationToken);
 }

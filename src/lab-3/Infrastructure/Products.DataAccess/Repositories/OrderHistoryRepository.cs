@@ -20,10 +20,14 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         _connection = connection;
     }
 
-    public async Task<HistoryItem> AddRecordAsync(long orderId, OrderHistoryItemKind kind, IHistoryItemPayload payload)
+    public async Task<HistoryItem> AddRecordAsync(
+        long orderId,
+        OrderHistoryItemKind kind,
+        IHistoryItemPayload payload,
+        CancellationToken cancellationToken)
     {
         if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync();
+            await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         INSERT INTO order_history (
@@ -49,8 +53,8 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         command.AddParameter("kind", kind);
         command.AddParameter("payload", serializedPayload);
 
-        await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
-        await reader.ReadAsync();
+        await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
 
         IHistoryItemPayload? deserializedPayload = JsonSerializer
             .Deserialize<IHistoryItemPayload>(reader.GetString("order_history_item_payload"));

@@ -18,10 +18,10 @@ public class OrderRepository : IOrderRepository
         _connection = connection;
     }
 
-    public async Task<Order> CreateOrderAsync(Order order)
+    public async Task<Order> CreateOrderAsync(Order order, CancellationToken cancellationToken)
     {
         if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync();
+            await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         INSERT INTO orders (order_state, order_created_at, order_created_by)
@@ -35,12 +35,12 @@ public class OrderRepository : IOrderRepository
         command.AddParameter("created_at", DateTime.Now);
         command.AddParameter("created_by", order.CreatedBy);
 
-        await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
-        await reader.ReadAsync();
+        await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
 
         return new Order(
             reader.GetInt64("order_id"),
-            await reader.GetFieldValueAsync<OrderState>("order_state"),
+            await reader.GetFieldValueAsync<OrderState>("order_state", cancellationToken: cancellationToken),
             reader.GetDateTime("order_created_at"),
             reader.GetString("order_created_by"));
     }
@@ -85,10 +85,10 @@ public class OrderRepository : IOrderRepository
         }
     }
 
-    public async Task<Order> ChangeOrderStatus(long orderId, OrderState newState)
+    public async Task<Order> ChangeOrderStatus(long orderId, OrderState newState, CancellationToken cancellationToken)
     {
         if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync();
+            await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         UPDATE orders
@@ -103,11 +103,11 @@ public class OrderRepository : IOrderRepository
         command.AddParameter("id", orderId);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
-        await reader.ReadAsync();
+        await reader.ReadAsync(cancellationToken);
 
         return new Order(
             reader.GetInt64("order_id"),
-            await reader.GetFieldValueAsync<OrderState>("order_state"),
+            await reader.GetFieldValueAsync<OrderState>("order_state", cancellationToken: cancellationToken),
             reader.GetDateTime("order_created_at"),
             reader.GetString("order_created_by"));
     }

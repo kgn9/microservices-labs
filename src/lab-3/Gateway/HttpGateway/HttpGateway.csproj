@@ -17,4 +17,9 @@
     <PackageReference Include="System.Linq.Async" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\lab-2\ConfigLoader\ConfigLoader.csproj" />
+    <ProjectReference Include="..\..\..\lab-2\ConfigProvider\ConfigProvider.csproj" />
+  </ItemGroup>
+
 </Project>

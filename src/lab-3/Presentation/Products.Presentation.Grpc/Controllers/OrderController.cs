@@ -1,6 +1,7 @@
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Grpc.Servers.Order;
+using Microsoft.IdentityModel.Tokens;
 using Products.Contracts;
 using Products.Models.Entities;
 using Products.Models.Enums;
@@ -22,12 +23,12 @@ public class OrderController : OrderService.OrderServiceBase
         CreateOrderRequest request,
         ServerCallContext context)
     {
-        Order order = await _orderService.CreateOrder(request.CreatedBy);
+        Order order = await _orderService.CreateOrder(request.CreatedBy, context.CancellationToken);
 
         return new CreateOrderResponse
         {
             Id = order.Id,
-            State = (global::Grpc.Servers.Order.OrderState)order.State,
+            State = (OrderStateGrpc)order.State,
             CreatedAt = Timestamp.FromDateTime(order.CreatedAt),
             CreatedBy = order.CreatedBy,
         };
@@ -37,7 +38,7 @@ public class OrderController : OrderService.OrderServiceBase
         AddProductToOrderRequest request,
         ServerCallContext context)
     {
-        await _orderService.AddProductToOrder(request.OrderId, request.ProductId);
+        await _orderService.AddProductToOrder(request.OrderId, request.ProductId, context.CancellationToken);
 
         return new AddProductToOrderResponse();
     }
@@ -46,7 +47,7 @@ public class OrderController : OrderService.OrderServiceBase
         CancelOrderRequest request,
         ServerCallContext context)
     {
-        await _orderService.CancelOrder(request.OrderId);
+        await _orderService.CancelOrder(request.OrderId, context.CancellationToken);
 
         return new CancelOrderResponse();
     }
@@ -55,7 +56,7 @@ public class OrderController : OrderService.OrderServiceBase
         CompleteOrderRequest request,
         ServerCallContext context)
     {
-        await _orderService.CompleteOrder(request.OrderId);
+        await _orderService.CompleteOrder(request.OrderId, context.CancellationToken);
 
         return new CompleteOrderResponse();
     }
@@ -64,7 +65,7 @@ public class OrderController : OrderService.OrderServiceBase
         RemoveProductFromOrderRequest request,
         ServerCallContext context)
     {
-        await _orderService.RemoveProductFromOrder(request.OrderId, request.ProductId);
+        await _orderService.RemoveProductFromOrder(request.OrderId, request.ProductId, context.CancellationToken);
 
         return new RemoveProductFromOrderResponse();
     }
@@ -73,7 +74,7 @@ public class OrderController : OrderService.OrderServiceBase
         StartProcessingOrderRequest request,
         ServerCallContext context)
     {
-        await _orderService.ProcessOrder(request.OrderId);
+        await _orderService.ProcessOrder(request.OrderId, context.CancellationToken);
 
         return new StartProcessingOrderResponse();
     }
@@ -83,16 +84,21 @@ public class OrderController : OrderService.OrderServiceBase
         IServerStreamWriter<QueryOrdersResponse> responseStream,
         ServerCallContext context)
     {
-        OrderQuery query = new([], null, null, Cursor: 0, (int)request.PageSize);
+        OrderQuery query = new(
+            request.Ids.ToArray(),
+            request.State == OrderStateGrpc.OrderStateUnspecified ? null : (OrderState)request.State,
+            request.CreatedBy.IsNullOrEmpty() ? null : request.CreatedBy,
+            request.Cursor,
+            request.PageSize);
 
-        IAsyncEnumerable<Order> orders = _orderService.QueryOrdersAsync(query);
+        IAsyncEnumerable<Order> orders = _orderService.QueryOrdersAsync(query, context.CancellationToken);
 
         await foreach (Order order in orders)
         {
             var response = new QueryOrdersResponse
             {
                 OrderId = order.Id,
-                State = (global::Grpc.Servers.Order.OrderState)order.State,
+                State = (OrderStateGrpc)order.State,
                 CreatedAt = Timestamp.FromDateTime(order.CreatedAt),
                 CreatedBy = order.CreatedBy,
             };
@@ -106,9 +112,13 @@ public class OrderController : OrderService.OrderServiceBase
         IServerStreamWriter<SearchHistoryResponse> responseStream,
         ServerCallContext context)
     {
-        HistoryItemQuery query = new([request.OrderId], null, Cursor: 0, request.PageSize);
+        HistoryItemQuery query = new(
+            [request.OrderId],
+            request.Kind == OrderHistoryItemKindGrpc.OrderHistoryItemKindUnspecified ? null : (OrderHistoryItemKind)request.Kind,
+            request.Cursor,
+            request.PageSize);
 
-        IAsyncEnumerable<HistoryItem> items = _orderService.SearchOrderHistory(query);
+        IAsyncEnumerable<HistoryItem> items = _orderService.SearchOrderHistory(query, context.CancellationToken);
 
         await foreach (HistoryItem item in items)
         {
@@ -144,7 +154,7 @@ public class OrderController : OrderService.OrderServiceBase
                     {
                         response.StatusChanged = new OrderStatusChangedHistory
                         {
-                            NewStatus = (global::Grpc.Servers.Order.OrderState)payload.CurrentState,
+                            NewStatus = (OrderStateGrpc)payload.CurrentState,
                         };
                     }
 
@@ -184,17 +194,5 @@ public class OrderController : OrderService.OrderServiceBase
 
             await responseStream.WriteAsync(response);
         }
-    }
-
-    public override Task<TestMessageResponse> TestMessage(
-        TestMessageRequest request,
-        ServerCallContext context)
-    {
-        Console.WriteLine(request.Message);
-
-        return Task.FromResult(new TestMessageResponse
-        {
-            Message = $"Message revieved by Server:\n\t{request.Message}",
-        });
     }
 }

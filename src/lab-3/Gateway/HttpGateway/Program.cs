@@ -1,9 +1,13 @@
+using HttpGateway.BackgroundServices;
 using HttpGateway.Extensions;
 using HttpGateway.Models.Configuration;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder();
 
-builder.Services.Configure<GrpcClientConfig>(builder.Configuration.GetSection("ClientConfig"));
+builder.Services.AddConfigServer(builder.Configuration);
+builder.Services.AddHostedService<ConfigurationBackgroundService>();
+builder.Services.AddOptions();
+builder.Services.Configure<GrpcClientConfig>(builder.Configuration);
 
 builder.Services.AddLogging();
 builder.Services.AddGrpc();

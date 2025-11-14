@@ -1,4 +1,4 @@
-using Grpc.Clients.Order;
+using HttpGateway.Models.Enums;
 
 namespace HttpGateway.Models.HistoryItems;
 

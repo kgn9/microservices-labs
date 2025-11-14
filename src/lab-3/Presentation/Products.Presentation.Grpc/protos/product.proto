@@ -22,6 +22,11 @@ message CreateProductResponse {
 
 message QueryProductsRequest {
     int32 page_size = 1;
+    int32 cursor = 2;
+    int32 min_price = 3;
+    int32 max_price = 4;
+    string name_substr = 5;
+    repeated int64 ids = 6;
 }
 
 message QueryProductsResponse {

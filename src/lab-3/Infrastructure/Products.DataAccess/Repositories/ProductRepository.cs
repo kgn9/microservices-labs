@@ -18,10 +18,10 @@ public class ProductRepository : IProductRepository
         _connection = connection;
     }
 
-    public async Task<Product> CreateProduct(Product product)
+    public async Task<Product> CreateProduct(Product product, CancellationToken cancellationToken)
     {
         if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync();
+            await _connection.OpenAsync(cancellationToken);
 
         const string sql = """
         INSERT INTO products (product_name, product_price)
@@ -34,8 +34,8 @@ public class ProductRepository : IProductRepository
         command.AddParameter("name", product.Name);
         command.AddParameter("price", product.Price);
 
-        await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
-        await reader.ReadAsync();
+        await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
 
         return new Product(
             reader.GetInt64("product_id"),
@@ -67,7 +67,7 @@ public class ProductRepository : IProductRepository
         command.CommandText = sql;
 
         command.AddParameter("cursor", query.Cursor);
-        command.AddParameter("ids", query.Ids);
+        command.AddParameter("ids", query.Ids, dbType: NpgsqlDbType.Array | NpgsqlDbType.Bigint);
         command.AddParameter("min_price", query.MinPrice, dbType: NpgsqlDbType.Money);
         command.AddParameter("max_price", query.MaxPrice, dbType: NpgsqlDbType.Money);
         command.AddParameter("name_substr", query.NameSubstr, dbType: NpgsqlDbType.Text);

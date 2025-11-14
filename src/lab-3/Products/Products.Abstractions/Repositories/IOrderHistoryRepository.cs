@@ -7,7 +7,11 @@ namespace Products.Abstractions.Repositories;
 
 public interface IOrderHistoryRepository
 {
-    Task<HistoryItem> AddRecordAsync(long orderId, OrderHistoryItemKind kind, IHistoryItemPayload payload);
+    Task<HistoryItem> AddRecordAsync(
+        long orderId,
+        OrderHistoryItemKind kind,
+        IHistoryItemPayload payload,
+        CancellationToken cancellationToken);
 
     IAsyncEnumerable<HistoryItem> QueryHistoryItems(
         HistoryItemQuery query, CancellationToken cancellationToken);

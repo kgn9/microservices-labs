@@ -1,6 +1,8 @@
 using Grpc.Clients.Product;
 using Grpc.Core;
 using HttpGateway.Models.Entities;
+using HttpGateway.Models.Queries;
+using System.Runtime.CompilerServices;
 
 namespace HttpGateway.Clients;
 
@@ -13,14 +15,15 @@ public class ProductClient
         _client = client;
     }
 
-    public async Task<ProductDto> CreateProductAsync(ProductDto productDto)
+    public async Task<ProductDto> CreateProductAsync(ProductDto productDto, CancellationToken cancellationToken)
     {
         CreateProductResponse response = await _client.CreateProductAsync(
             new CreateProductRequest
             {
                 Name = productDto.Name,
                 Price = (long)productDto.Price,
-            });
+            },
+            cancellationToken: cancellationToken);
 
         return new ProductDto(
             response.Id,
@@ -28,15 +31,20 @@ public class ProductClient
             response.Price);
     }
 
-    public async IAsyncEnumerable<ProductDto> QueryProductsAsync(int pageSize)
+    public async IAsyncEnumerable<ProductDto> QueryProductsAsync(ProductQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         AsyncServerStreamingCall<QueryProductsResponse> stream = _client.QueryProducts(
             new QueryProductsRequest
             {
-                PageSize = pageSize,
+                PageSize = query.PageSize,
+                Cursor = query.Cursor,
+                MinPrice = query.MinPrice is null ? 0 : query.MinPrice.Value,
+                MaxPrice = query.MaxPrice is null ? 0 : query.MaxPrice.Value,
+                NameSubstr = query.NameSubstr is null ? string.Empty : query.NameSubstr,
+                Ids = { query.Ids ?? Array.Empty<long>() },
             });
 
-        await foreach (QueryProductsResponse? response in stream.ResponseStream.ReadAllAsync())
+        await foreach (QueryProductsResponse? response in stream.ResponseStream.ReadAllAsync(cancellationToken: cancellationToken))
         {
             yield return new ProductDto(
                 response.Id,

@@ -15,14 +15,21 @@ service OrderService {
     rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
     rpc QueryOrders(QueryOrdersRequest) returns (stream QueryOrdersResponse);
     rpc SearchHistory(SearchHistoryRequest) returns (stream SearchHistoryResponse);
-    rpc TestMessage(TestMessageRequest) returns (TestMessageResponse);
 }
 
-enum OrderState {
+enum OrderStateGrpc {
     ORDER_STATE_UNSPECIFIED = 0;
     ORDER_STATE_CREATED = 1;
     ORDER_STATE_PROCESSING = 2;
     ORDER_STATE_COMPLETED = 3;
+}
+
+enum OrderHistoryItemKindGrpc {
+    ORDER_HISTORY_ITEM_KIND_UNSPECIFIED = 0;
+    ORDER_HISTORY_ITEM_KIND_CREATED = 1;
+    ORDER_HISTORY_ITEM_KIND_ITEM_ADDED = 2;
+    ORDER_HISTORY_ITEM_KIND_ITEM_REMOVED = 3;
+    ORDER_HISTORY_ITEM_KIND_STATE_CHANGED = 4;
 }
 
 message CreateOrderRequest {
@@ -31,7 +38,7 @@ message CreateOrderRequest {
 
 message CreateOrderResponse {
     int64 id = 1;
-    OrderState state = 2;
+    OrderStateGrpc state = 2;
     google.protobuf.Timestamp created_at = 3;
     string created_by = 4;
 }
@@ -74,12 +81,16 @@ message CancelOrderResponse {
 }
 
 message QueryOrdersRequest {
-    int64 page_size = 1;
+    int32 page_size = 1;
+    int32 cursor = 2;
+    OrderStateGrpc state = 3;
+    string created_by = 4;
+    repeated int64 ids = 5;
 }
 
 message QueryOrdersResponse {
     int64 order_id = 1;
-    OrderState state = 2;
+    OrderStateGrpc state = 2;
     google.protobuf.Timestamp created_at = 3;
     string created_by = 4;
 }
@@ -87,6 +98,9 @@ message QueryOrdersResponse {
 message SearchHistoryRequest {
     int64 order_id = 1;
     int32 page_size = 2;
+    int32 cursor = 3;
+    OrderHistoryItemKindGrpc kind = 4;
+    repeated int64 ids = 5;
 }
 
 message SearchHistoryResponse {
@@ -106,19 +120,11 @@ message OrderCreatedHistory {
 }
 
 message OrderStatusChangedHistory {
-    OrderState old_status = 1;
-    OrderState new_status = 2;
+    OrderStateGrpc old_status = 1;
+    OrderStateGrpc new_status = 2;
 }
 
 message OrderItemChangedHistory {
     int64 product_id = 1;
     int32 quantity_delta = 2;
-}
-
-message TestMessageRequest {
-    string message = 1;
-}
-
-message TestMessageResponse {
-    string message = 1;
 }

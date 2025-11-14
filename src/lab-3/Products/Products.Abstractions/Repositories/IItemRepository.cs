@@ -5,10 +5,10 @@ namespace Products.Abstractions.Repositories;
 
 public interface IItemRepository
 {
-    Task<Item> AddItemAsync(Item item);
+    Task<Item> AddItemAsync(Item item, CancellationToken cancellationToken);
 
     IAsyncEnumerable<Item> QueryItems(
         ItemQuery query, CancellationToken cancellationToken);
 
-    Task RemoveItemAsync(long itemId);
+    Task RemoveItemAsync(long itemId, CancellationToken cancellationToken);
 }

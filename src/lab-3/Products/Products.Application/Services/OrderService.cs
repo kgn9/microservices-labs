@@ -4,6 +4,7 @@ using Products.Models.Entities;
 using Products.Models.Enums;
 using Products.Models.Payloads;
 using Products.Models.Queries;
+using System.Runtime.CompilerServices;
 using System.Transactions;
 
 namespace Products.Application.Services;
@@ -24,69 +25,69 @@ public class OrderService : IOrderService
         _orderHistoryRepository = orderHistoryRepository;
     }
 
-    public async Task AddProductToOrder(long orderId, long productId)
+    public async Task AddProductToOrder(long orderId, long productId, CancellationToken cancellationToken)
     {
         Item item = new(0, orderId, productId, 1);
 
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-        item = await _itemRepository.AddItemAsync(item);
-        HistoryItemAddedPayload payload = new(item.Id);
-        await _orderHistoryRepository.AddRecordAsync(item.OrderId, OrderHistoryItemKind.ItemAdded, payload);
+        item = await _itemRepository.AddItemAsync(item, cancellationToken);
+        HistoryItemAddedPayload payload = new(productId);
+        await _orderHistoryRepository.AddRecordAsync(item.OrderId, OrderHistoryItemKind.ItemAdded, payload, cancellationToken);
 
         transaction.Complete();
     }
 
-    public async Task CancelOrder(long orderId)
+    public async Task CancelOrder(long orderId, CancellationToken cancellationToken)
     {
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-        await _orderReposotiry.ChangeOrderStatus(orderId, OrderState.Canceled);
+        await _orderReposotiry.ChangeOrderStatus(orderId, OrderState.Canceled, cancellationToken);
         HistoryStateChangedPayload payload = new(OrderState.Canceled);
-        await _orderHistoryRepository.AddRecordAsync(orderId, OrderHistoryItemKind.StateChanged, payload);
+        await _orderHistoryRepository.AddRecordAsync(orderId, OrderHistoryItemKind.StateChanged, payload, cancellationToken);
 
         transaction.Complete();
     }
 
-    public async Task CompleteOrder(long orderId)
+    public async Task CompleteOrder(long orderId, CancellationToken cancellationToken)
     {
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-        await _orderReposotiry.ChangeOrderStatus(orderId, OrderState.Completed);
+        await _orderReposotiry.ChangeOrderStatus(orderId, OrderState.Completed, cancellationToken);
         HistoryStateChangedPayload payload = new(OrderState.Completed);
-        await _orderHistoryRepository.AddRecordAsync(orderId, OrderHistoryItemKind.StateChanged, payload);
+        await _orderHistoryRepository.AddRecordAsync(orderId, OrderHistoryItemKind.StateChanged, payload, cancellationToken);
 
         transaction.Complete();
     }
 
-    public async Task<Order> CreateOrder(string createdBy)
+    public async Task<Order> CreateOrder(string createdBy, CancellationToken cancellationToken)
     {
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
         Order order = new(0, OrderState.Created, DateTime.Now, createdBy);
 
-        order = await _orderReposotiry.CreateOrderAsync(order);
+        order = await _orderReposotiry.CreateOrderAsync(order, cancellationToken);
         HistoryOrderCreatedPayload payload = new(order.CreatedBy);
 
-        await _orderHistoryRepository.AddRecordAsync(order.Id, OrderHistoryItemKind.Created, payload);
+        await _orderHistoryRepository.AddRecordAsync(order.Id, OrderHistoryItemKind.Created, payload, cancellationToken);
 
         transaction.Complete();
 
         return order;
     }
 
-    public async Task ProcessOrder(long orderId)
+    public async Task ProcessOrder(long orderId, CancellationToken cancellationToken)
     {
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-        await _orderReposotiry.ChangeOrderStatus(orderId, OrderState.Processing);
+        await _orderReposotiry.ChangeOrderStatus(orderId, OrderState.Processing, cancellationToken);
         HistoryStateChangedPayload payload = new(OrderState.Processing);
-        await _orderHistoryRepository.AddRecordAsync(orderId, OrderHistoryItemKind.StateChanged, payload);
+        await _orderHistoryRepository.AddRecordAsync(orderId, OrderHistoryItemKind.StateChanged, payload, cancellationToken);
 
         transaction.Complete();
     }
 
-    public async Task RemoveProductFromOrder(long orderId, long productId)
+    public async Task RemoveProductFromOrder(long orderId, long productId, CancellationToken cancellationToken)
     {
         long[] orders = new long[] { orderId };
         long[] products = new long[] { productId };
@@ -100,18 +101,19 @@ public class OrderService : IOrderService
         if (items.Length > 0)
         {
             Item item = items[0];
-            await _itemRepository.RemoveItemAsync(item.Id);
-            HistoryItemRemovedPayload payload = new(item.Id);
-            await _orderHistoryRepository.AddRecordAsync(orderId, OrderHistoryItemKind.ItemRemoved, payload);
+            await _itemRepository.RemoveItemAsync(item.Id, cancellationToken);
+            HistoryItemRemovedPayload payload = new(productId);
+            await _orderHistoryRepository.AddRecordAsync(orderId, OrderHistoryItemKind.ItemRemoved, payload, cancellationToken);
         }
 
         transaction.Complete();
     }
 
-    public async IAsyncEnumerable<Order> QueryOrdersAsync(OrderQuery query)
+    public async IAsyncEnumerable<Order> QueryOrdersAsync(
+        OrderQuery query,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        CancellationTokenSource source = new();
-        IAsyncEnumerable<Order> orders = _orderReposotiry.QueryOrdersAsync(query, source.Token);
+        IAsyncEnumerable<Order> orders = _orderReposotiry.QueryOrdersAsync(query, cancellationToken);
 
         await foreach (Order order in orders)
         {
@@ -119,10 +121,11 @@ public class OrderService : IOrderService
         }
     }
 
-    public async IAsyncEnumerable<HistoryItem> SearchOrderHistory(HistoryItemQuery query)
+    public async IAsyncEnumerable<HistoryItem> SearchOrderHistory(
+        HistoryItemQuery query,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        CancellationTokenSource source = new();
-        IAsyncEnumerable<HistoryItem> historyItems = _orderHistoryRepository.QueryHistoryItems(query, source.Token);
+        IAsyncEnumerable<HistoryItem> historyItems = _orderHistoryRepository.QueryHistoryItems(query, cancellationToken);
 
         await foreach (HistoryItem item in historyItems)
         {
@@ -130,10 +133,9 @@ public class OrderService : IOrderService
         }
     }
 
-    public async IAsyncEnumerable<Item> SearchItems(ItemQuery query)
+    public async IAsyncEnumerable<Item> SearchItems(ItemQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        CancellationTokenSource soruce = new();
-        IAsyncEnumerable<Item> items = _itemRepository.QueryItems(query, soruce.Token);
+        IAsyncEnumerable<Item> items = _itemRepository.QueryItems(query, cancellationToken);
 
         await foreach (Item item in items)
         {

@@ -19,7 +19,7 @@ public class ProductController : ProductService.ProductServiceBase
         CreateProductRequest request,
         ServerCallContext context)
     {
-        Product product = await _productService.CreateProduct(request.Name, request.Price);
+        Product product = await _productService.CreateProduct(request.Name, request.Price, context.CancellationToken);
 
         return new CreateProductResponse
         {
@@ -34,10 +34,16 @@ public class ProductController : ProductService.ProductServiceBase
         IServerStreamWriter<QueryProductsResponse> responseStream,
         ServerCallContext context)
     {
-        ProductQuery query = new([], null, null, null, Cursor: 0, request.PageSize);
+        ProductQuery query = new(
+            request.Ids.ToArray(),
+            request.MinPrice,
+            request.MaxPrice,
+            request.NameSubstr,
+            request.Cursor,
+            request.PageSize);
 
         CancellationTokenSource source = new();
-        IAsyncEnumerable<Product> products = _productService.QueryProductsAsync(query);
+        IAsyncEnumerable<Product> products = _productService.QueryProductsAsync(query, context.CancellationToken);
 
         await foreach (Product product in products)
         {

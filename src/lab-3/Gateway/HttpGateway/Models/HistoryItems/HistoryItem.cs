@@ -6,4 +6,11 @@ namespace HttpGateway.Models.HistoryItems;
 [JsonDerivedType(typeof(HistoryOrderCreated), typeDiscriminator: "created")]
 [JsonDerivedType(typeof(HistoryItemChanged), typeDiscriminator: "item_changed")]
 [JsonDerivedType(typeof(HistoryStateChanged), typeDiscriminator: "state_changed")]
-public abstract record HistoryItem;
+public record HistoryItem
+{
+    public long Id { get; set; }
+
+    public long OrderId { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+}

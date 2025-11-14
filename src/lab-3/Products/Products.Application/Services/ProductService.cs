@@ -2,6 +2,7 @@ using Products.Abstractions.Repositories;
 using Products.Contracts;
 using Products.Models.Entities;
 using Products.Models.Queries;
+using System.Runtime.CompilerServices;
 
 namespace Products.Application.Services;
 
@@ -14,17 +15,16 @@ public class ProductService : IProductService
         _productRepository = productRepository;
     }
 
-    public async Task<Product> CreateProduct(string name, decimal price)
+    public async Task<Product> CreateProduct(string name, decimal price, CancellationToken cancellationToken)
     {
         Product product = new(0, name, price);
 
-        return await _productRepository.CreateProduct(product);
+        return await _productRepository.CreateProduct(product, cancellationToken);
     }
 
-    public async IAsyncEnumerable<Product> QueryProductsAsync(ProductQuery query)
+    public async IAsyncEnumerable<Product> QueryProductsAsync(ProductQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        CancellationTokenSource source = new();
-        IAsyncEnumerable<Product> products = _productRepository.QueryProductsAsync(query, source.Token);
+        IAsyncEnumerable<Product> products = _productRepository.QueryProductsAsync(query, cancellationToken);
 
         await foreach (Product product in products)
         {

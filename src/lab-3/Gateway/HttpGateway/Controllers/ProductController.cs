@@ -1,5 +1,6 @@
 using HttpGateway.Clients;
 using HttpGateway.Models.Entities;
+using HttpGateway.Models.Queries;
 using HttpGateway.Models.QueryResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,20 +18,25 @@ public class ProductController : ControllerBase
     }
 
     [HttpPost]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<ProductDto>> AddProduct(
-        [FromBody] ProductDto productDto)
+        [FromBody] ProductDto productDto,
+        CancellationToken cancellationToken)
     {
-        productDto = await _productClient.CreateProductAsync(productDto);
+        productDto = await _productClient.CreateProductAsync(productDto, cancellationToken);
 
         return Ok(productDto);
     }
 
     [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<ProductsQueryResult>> QueryProductsAsync([FromQuery] int pageSize)
+    public async Task<ActionResult<ProductsQueryResult>> QueryProductsAsync(
+        [FromQuery] ProductQuery query,
+        CancellationToken cancellationToken)
     {
-        IAsyncEnumerable<ProductDto> dtos = _productClient.QueryProductsAsync(pageSize);
+        IAsyncEnumerable<ProductDto> dtos = _productClient.QueryProductsAsync(query, cancellationToken);
 
         return Ok(new ProductsQueryResult(await dtos.ToArrayAsync()));
     }

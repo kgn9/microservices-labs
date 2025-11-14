@@ -1,71 +1,89 @@
 using Grpc.Clients.Order;
 using Grpc.Core;
 using HttpGateway.Models.Entities;
+using HttpGateway.Models.Enums;
 using HttpGateway.Models.HistoryItems;
+using HttpGateway.Models.Queries;
+using System.Runtime.CompilerServices;
 
 namespace HttpGateway.Clients;
 
 public class OrderClient
 {
     private readonly OrderService.OrderServiceClient _client;
-    private readonly ILogger<OrderClient> _logger;
 
-    public OrderClient(OrderService.OrderServiceClient client, ILogger<OrderClient> logger)
+    public OrderClient(OrderService.OrderServiceClient client)
     {
         _client = client;
-        _logger = logger;
     }
 
-    public async Task<OrderDto> CreateOrderAsync(OrderDto orderDto)
+    public async Task<OrderDto> CreateOrderAsync(OrderDto orderDto, CancellationToken cancellationToken)
     {
-        CreateOrderResponse response = await _client.CreateOrderAsync(new CreateOrderRequest
-        {
-            CreatedBy = orderDto.CreateBy,
-        });
+        CreateOrderResponse response = await _client.CreateOrderAsync(
+            new CreateOrderRequest
+            {
+                CreatedBy = orderDto.CreateBy,
+            },
+            cancellationToken: cancellationToken);
 
         return new OrderDto(
             response.Id,
-            response.State,
+            (OrderState)response.State,
             response.CreatedBy,
             response.CreatedAt.ToDateTime());
     }
 
-    public async Task AddItemAsync(long orderId, long productId)
+    public async Task AddItemAsync(long orderId, long productId, CancellationToken cancellationToken)
     {
-        AddProductToOrderResponse response = await _client.AddProductToOrderAsync(
+        await _client.AddProductToOrderAsync(
             new AddProductToOrderRequest
             {
                 OrderId = orderId,
                 ProductId = productId,
-            });
+            },
+            cancellationToken: cancellationToken);
     }
 
-    public async Task RemoveItemAsync(long orderId, long productId)
+    public async Task RemoveItemAsync(long orderId, long productId, CancellationToken cancellationToken)
     {
         RemoveProductFromOrderResponse response = await _client.RemoveProductFromOrderAsync(
             new RemoveProductFromOrderRequest
             {
                 OrderId = orderId,
                 ProductId = productId,
-            });
+            },
+            cancellationToken: cancellationToken);
     }
 
-    public async Task UpdateOrderStateAsync(long orderId, string newState)
+    public async Task UpdateOrderStateAsync(long orderId, string newState, CancellationToken cancellationToken)
     {
         switch (newState)
         {
             case "Processing":
-                await _client.StartProcessingOrderAsync(new StartProcessingOrderRequest
-                {
-                    OrderId = orderId,
-                });
+                await _client.StartProcessingOrderAsync(
+                    new StartProcessingOrderRequest
+                    {
+                        OrderId = orderId,
+                    },
+                    cancellationToken: cancellationToken);
                 break;
 
             case "Completed":
-                await _client.CompleteOrderAsync(new CompleteOrderRequest
-                {
-                    OrderId = orderId,
-                });
+                await _client.CompleteOrderAsync(
+                    new CompleteOrderRequest
+                    {
+                        OrderId = orderId,
+                    },
+                    cancellationToken: cancellationToken);
+                break;
+
+            case "Canceled":
+                await _client.CancelOrderAsync(
+                    new CancelOrderRequest
+                    {
+                        OrderId = orderId,
+                    },
+                    cancellationToken: cancellationToken);
                 break;
 
             default:
@@ -73,76 +91,71 @@ public class OrderClient
         }
     }
 
-    public async IAsyncEnumerable<OrderDto> QueryOrdersAsync(int pageSize)
+    public async IAsyncEnumerable<OrderDto> QueryOrdersAsync(OrderQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using AsyncServerStreamingCall<QueryOrdersResponse> stream = _client.QueryOrders(
             new QueryOrdersRequest
             {
-                PageSize = pageSize,
+                PageSize = query.PageSize,
+                Cursor = query.Cursor,
+                CreatedBy = query.CreatedBy is null ? string.Empty : query.CreatedBy,
+                State = (OrderStateGrpc)(query.State is null ? 0 : query.State.Value),
+                Ids = { query.Ids ?? Array.Empty<long>() },
             });
 
-        await foreach (QueryOrdersResponse? response in stream.ResponseStream.ReadAllAsync())
+        await foreach (QueryOrdersResponse? response in stream.ResponseStream.ReadAllAsync(cancellationToken: cancellationToken))
         {
             yield return new OrderDto(
                 response.OrderId,
-                response.State,
+                (OrderState)response.State,
                 response.CreatedBy,
                 response.CreatedAt.ToDateTime());
         }
     }
 
-    public async IAsyncEnumerable<HistoryItemDto> QueryOrderHistoryAsync(long orderId, int pageSize)
+    public async IAsyncEnumerable<HistoryItem> QueryOrderHistoryAsync(
+        long orderId,
+        HistoryItemQuery query,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using AsyncServerStreamingCall<SearchHistoryResponse> stream = _client.SearchHistory(
             new SearchHistoryRequest
             {
                 OrderId = orderId,
-                PageSize = pageSize,
+                PageSize = query.PageSize,
+                Cursor = query.Cursor,
+                Kind = (OrderHistoryItemKindGrpc)(query.Kind is null ? 0 : query.Kind.Value),
+                Ids = { query.Ids ?? Array.Empty<long>() },
             });
 
-        await foreach (SearchHistoryResponse? response in stream.ResponseStream.ReadAllAsync())
+        await foreach (SearchHistoryResponse? response in stream.ResponseStream.ReadAllAsync(cancellationToken: cancellationToken))
         {
-            var dto = new HistoryItemDto
-            {
-                Id = response.Id,
-                OrderId = response.OrderId,
-                CreatedAt = response.CreatedAt.ToDateTime(),
-            };
+            HistoryItem dto = new();
 
             switch (response.RecordDetailCase)
             {
                 case SearchHistoryResponse.RecordDetailOneofCase.Created:
-                    dto.Item = new HistoryOrderCreated(response.Created.CreatedBy);
+                    dto = new HistoryOrderCreated(response.Created.CreatedBy);
                     break;
 
                 case SearchHistoryResponse.RecordDetailOneofCase.StatusChanged:
-                    dto.Item = new HistoryStateChanged(response.StatusChanged.NewStatus);
+                    dto = new HistoryStateChanged((OrderState)response.StatusChanged.NewStatus);
                     break;
 
                 case SearchHistoryResponse.RecordDetailOneofCase.ItemChanged:
                     OrderItemChangedHistory itemChanged = response.ItemChanged;
-                    dto.Item = new HistoryItemChanged(itemChanged.ProductId, itemChanged.QuantityDelta);
+                    dto = new HistoryItemChanged(itemChanged.ProductId, itemChanged.QuantityDelta);
                     break;
 
                 default:
                     break;
             }
 
+            dto.Id = response.Id;
+            dto.OrderId = response.OrderId;
+            dto.CreatedAt = response.CreatedAt.ToDateTime();
+
             yield return dto;
         }
-    }
-
-    public string TestMessage(string message)
-    {
-        _logger.LogInformation($"Recieved Message: {message}");
-
-        TestMessageResponse response = _client.TestMessage(new TestMessageRequest
-        {
-            Message = "Client: " + message,
-        });
-
-        _logger.LogInformation($"Recieved Response: {response.Message}");
-
-        return response.Message;
     }
 }

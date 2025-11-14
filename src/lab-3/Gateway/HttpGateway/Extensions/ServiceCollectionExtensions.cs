@@ -1,3 +1,5 @@
+using ConfigLoader.Extensions;
+using ConfigProvider;
 using Grpc.Clients.Order;
 using Grpc.Clients.Product;
 using HttpGateway.Clients;
@@ -23,6 +25,19 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<OrderClient>();
         services.AddScoped<ProductClient>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddConfigServer(this IServiceCollection services, IConfigurationBuilder builder)
+    {
+        var configProvider = new CustomConfigurationProvider();
+        builder.AddCustomConfig(configProvider);
+        services.AddSingleton(configProvider);
+
+        IConfigurationRoot config = builder.Build();
+        services.AddRefitLoader(config);
+        services.AddConfigUpdater(config);
 
         return services;
     }

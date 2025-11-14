@@ -12,7 +12,9 @@ public class GrpcExceptionToHttpCodeMiddleware : IMiddleware
         }
         catch (RpcException e)
         {
+            context.Response.Clear();
             context.Response.StatusCode = (int)e.StatusCode;
+            await context.Response.WriteAsJsonAsync(e.Status.Detail);
         }
     }
 }
