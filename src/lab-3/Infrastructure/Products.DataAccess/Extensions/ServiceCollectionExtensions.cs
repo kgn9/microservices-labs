@@ -13,17 +13,18 @@ namespace Products.DataAccess.Extensions;
 public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddMigrations(
-        this IServiceCollection services,
-        IConfiguration configuration)
+        this IServiceCollection services)
     {
-        string? connStr = configuration.GetSection("AppSettings")["ConnectionString"];
-        Console.WriteLine(connStr ?? "Connection is null on Migrations");
-
         services
             .AddFluentMigratorCore()
             .ConfigureRunner(runner => runner
                 .AddPostgres()
-                .WithGlobalConnectionString(configuration.GetSection("AppSettings")["ConnectionString"])
+                .WithGlobalConnectionString(provider =>
+                {
+                    IOptions<Connection> options = provider.GetRequiredService<IOptions<Connection>>();
+
+                    return options.Value.ConnectionString;
+                })
                 .WithMigrationsIn(typeof(IMigrationAssemblyMarker).Assembly));
 
         return services;
@@ -46,7 +47,7 @@ public static class ServiceCollectionExtensions
             IOptions<Connection> options = provider.GetRequiredService<IOptions<Connection>>();
             Connection connection = options.Value;
 
-            var builder = new NpgsqlDataSourceBuilder(configuration.GetSection("AppSettings")["ConnectionString"]);
+            var builder = new NpgsqlDataSourceBuilder(connection.ConnectionString);
             builder.MapEnum<OrderHistoryItemKind>(pgName: "order_history_item_kind");
             builder.MapEnum<OrderState>(pgName: "order_state");
 

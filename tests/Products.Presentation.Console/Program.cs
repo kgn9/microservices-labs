@@ -23,7 +23,7 @@ builder.Services.AddRefitLoader(builder.Configuration);
 builder.Services.AddSingleton(configProvider);
 builder.Services.AddConfigUpdater(builder.Configuration);
 
-builder.Services.AddMigrations(builder.Configuration);
+builder.Services.AddMigrations();
 builder.Services.AddConnection(builder.Configuration);
 builder.Services.AddRepositories();
 builder.Services.AddServices();
@@ -36,8 +36,6 @@ await provider.MigrationsUp();
 
 IHost app = builder.Build();
 
-// ConfigUpdater updater = app.Services.GetRequiredService<ConfigUpdater>();
-// await Task.Run(updater.UpdateConfigurationAsync);
 IProductService productService = app.Services.GetRequiredService<IProductService>();
 Product book = await productService.CreateProduct("book", 500);
 Product keyboard = await productService.CreateProduct("keyboard", 4000);

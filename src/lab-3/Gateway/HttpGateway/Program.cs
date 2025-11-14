@@ -3,7 +3,6 @@ using HttpGateway.Models.Configuration;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder();
 
-builder.Configuration.AddJsonFile("appsettings.json");
 builder.Services.Configure<GrpcClientConfig>(builder.Configuration.GetSection("ClientConfig"));
 
 builder.Services.AddLogging();

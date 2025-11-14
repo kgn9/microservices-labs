@@ -19,6 +19,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\lab-2\ConfigLoader\ConfigLoader.csproj" />
+    <ProjectReference Include="..\..\..\lab-2\ConfigProvider\ConfigProvider.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Products.DataAccess\Products.DataAccess.csproj" />
     <ProjectReference Include="..\..\Products\Products.Application\Products.Application.csproj" />
     <ProjectReference Include="..\..\Products\Products.Contracts\Products.Contracts.csproj" />

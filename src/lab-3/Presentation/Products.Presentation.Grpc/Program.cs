@@ -1,21 +1,26 @@
 using Products.Application.Extensions;
+using Products.DataAccess;
 using Products.DataAccess.Extensions;
+using Products.Presentation.Grpc.BackgroundServices;
 using Products.Presentation.Grpc.Extensions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder();
 
+builder.Services.AddConfigServer(builder.Configuration);
+builder.Services.AddHostedService<ConfigurationBackgroundService>();
+builder.Services.AddOptions();
+builder.Services.Configure<Connection>(builder.Configuration);
 builder.Services.AddLogging();
-builder.Services.AddMigrations(builder.Configuration);
 builder.Services.AddConnection(builder.Configuration);
 builder.Services.AddRepositories();
 builder.Services.AddServices();
 builder.Services.AddPresentation();
+builder.Services.AddMigrations();
 
 WebApplication app = builder.Build();
-
-await app.Services.MigrationsUp();
 
 app.UseRouting();
 app.UsePresentation();
 
-app.Run();
+await app.RunAsync();
+await app.Services.MigrationsUp();

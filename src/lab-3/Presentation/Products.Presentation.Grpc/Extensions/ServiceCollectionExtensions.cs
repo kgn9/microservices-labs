@@ -1,3 +1,5 @@
+using ConfigLoader.Extensions;
+using ConfigProvider;
 using Products.Presentation.Grpc.Controllers;
 using Products.Presentation.Grpc.Interceptors;
 
@@ -21,5 +23,18 @@ public static class ServiceCollectionExtensions
         });
 
         return builder;
+    }
+
+    public static IServiceCollection AddConfigServer(this IServiceCollection services, IConfigurationBuilder builder)
+    {
+        var configProvider = new CustomConfigurationProvider();
+        builder.AddCustomConfig(configProvider);
+        services.AddSingleton(configProvider);
+
+        IConfigurationRoot config = builder.Build();
+        services.AddRefitLoader(config);
+        services.AddConfigUpdater(config);
+
+        return services;
     }
 }

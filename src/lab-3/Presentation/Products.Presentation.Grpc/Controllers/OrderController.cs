@@ -83,7 +83,7 @@ public class OrderController : OrderService.OrderServiceBase
         IServerStreamWriter<QueryOrdersResponse> responseStream,
         ServerCallContext context)
     {
-        OrderQuery query = new([], null, null, 0, (int)request.PageSize);
+        OrderQuery query = new([], null, null, Cursor: 0, (int)request.PageSize);
 
         IAsyncEnumerable<Order> orders = _orderService.QueryOrdersAsync(query);
 
@@ -106,7 +106,7 @@ public class OrderController : OrderService.OrderServiceBase
         IServerStreamWriter<SearchHistoryResponse> responseStream,
         ServerCallContext context)
     {
-        HistoryItemQuery query = new([request.OrderId], null, 0, request.PageSize);
+        HistoryItemQuery query = new([request.OrderId], null, Cursor: 0, request.PageSize);
 
         IAsyncEnumerable<HistoryItem> items = _orderService.SearchOrderHistory(query);
 
