@@ -19,14 +19,6 @@ public class ConfigUpdater
         _options = options;
     }
 
-    public async Task UpdateSingleAsync()
-    {
-        Dictionary<string, string?> data = await _configLoader.GetConfigElements()
-            .ToDictionaryAsync(x => x.Key, x => x.Value);
-
-        _configurationProvider.Reload(data);
-    }
-
     public async Task UpdateConfigurationAsync()
     {
         TimeSpan interval = _options.Value.Interval;
