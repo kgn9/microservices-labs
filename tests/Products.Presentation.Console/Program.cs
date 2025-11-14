@@ -8,7 +8,6 @@ using Products.Application.Extensions;
 using Products.Contracts;
 using Products.DataAccess.Extensions;
 using Products.Models.Entities;
-using Products.Models.Queries;
 using Products.Presentation.Console;
 
 HostApplicationBuilder builder = Host.CreateApplicationBuilder();
@@ -22,6 +21,7 @@ builder.Services.Configure<Config>(builder.Configuration);
 builder.Services.AddRefitLoader(builder.Configuration);
 builder.Services.AddSingleton(configProvider);
 builder.Services.AddConfigUpdater(builder.Configuration);
+builder.Services.AddHostedService<ConfigurationBackgroundService>();
 
 builder.Services.AddMigrations();
 builder.Services.AddConnection(builder.Configuration);
@@ -32,34 +32,15 @@ builder.Logging.AddConsole();
 
 ServiceProvider provider = builder.Services.BuildServiceProvider();
 
-await provider.MigrationsUp();
-
 IHost app = builder.Build();
+await app.RunAsync();
+await app.Services.MigrationsUp();
 
-CancellationTokenSource cancellationTokenSource = new();
-CancellationToken cancellationToken = cancellationTokenSource.Token;
+TestApp testApp = new(
+    app.Services.GetRequiredService<IProductService>(),
+    app.Services.GetRequiredService<IOrderService>());
 
-IProductService productService = app.Services.GetRequiredService<IProductService>();
-Product book = await productService.CreateProduct("book", 500, cancellationToken);
-Product keyboard = await productService.CreateProduct("keyboard", 4000, cancellationToken);
-Product earbuds = await productService.CreateProduct("earbuds", 3000, cancellationToken);
-
-IOrderService orderService = app.Services.GetRequiredService<IOrderService>();
-Order order = await orderService.CreateOrder("Test app", cancellationToken);
-await orderService.AddProductToOrder(order.Id, book.Id, cancellationToken);
-await orderService.AddProductToOrder(order.Id, keyboard.Id, cancellationToken);
-await orderService.AddProductToOrder(order.Id, earbuds.Id, cancellationToken);
-
-ItemQuery itemQuery = new([], [], null, 0, 200);
-IAsyncEnumerable<Item> orderItems = orderService.SearchItems(itemQuery, cancellationToken);
-
-await orderService.RemoveProductFromOrder(order.Id, book.Id, cancellationToken);
-
-await orderService.ProcessOrder(order.Id, cancellationToken);
-await orderService.CompleteOrder(order.Id, cancellationToken);
-
-HistoryItemQuery query = new([order.Id], null, 0, 200);
-IAsyncEnumerable<HistoryItem> items = orderService.SearchOrderHistory(query, cancellationToken);
+IAsyncEnumerable<HistoryItem> items = await testApp.RunTestAsync();
 
 await foreach (HistoryItem item in items)
 {
@@ -71,5 +52,3 @@ await foreach (HistoryItem item in items)
 
     Console.WriteLine(historyRecord);
 }
-
-await app.RunAsync();
