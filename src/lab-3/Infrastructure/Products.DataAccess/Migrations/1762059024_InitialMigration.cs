@@ -63,10 +63,12 @@ public class InitialMigration : IMigration, IMigrationAssemblyMarker
         context.Expressions.Add(new ExecuteSqlStatementExpression
         {
             SqlStatement = """
-            SET foreign_key_checks = 0;
-            DROP TABLE IF EXISTS products, orders, order_items, order_history;
-            DROP TYPE IF EXISTS order_state, order_history_item_kind;
-            SET foreign_key_checks = 1;
+            DROP TABLE order_items;
+            DROP TABLE order_history;
+            DROP TABLE orders;
+            DROP TABLE products;
+            DROP TYPE order_history_item_kind;
+            DROP TYPE order_state;
             """,
         });
     }

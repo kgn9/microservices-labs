@@ -2,7 +2,7 @@ using Products.Contracts;
 using Products.Models.Entities;
 using Products.Models.Queries;
 
-namespace Products.Presentation.Console;
+namespace Products.Presentation.ConsoleApp;
 
 public class TestApp
 {
@@ -15,8 +15,10 @@ public class TestApp
         _orderService = orderService;
     }
 
-    public async Task<IAsyncEnumerable<HistoryItem>> RunTestAsync()
+    public async Task RunTestAsync()
     {
+        Console.WriteLine("Tests started");
+
         CancellationTokenSource cancellationTokenSource = new();
         CancellationToken cancellationToken = cancellationTokenSource.Token;
 
@@ -25,9 +27,9 @@ public class TestApp
         Product earbuds = await _productService.CreateProduct("earbuds", 3000, cancellationToken);
 
         Order order = await _orderService.CreateOrder("Test app", cancellationToken);
-        await _orderService.AddProductToOrder(order.Id, book.Id, cancellationToken);
-        await _orderService.AddProductToOrder(order.Id, keyboard.Id, cancellationToken);
-        await _orderService.AddProductToOrder(order.Id, earbuds.Id, cancellationToken);
+        await _orderService.AddProductToOrder(order.Id, book.Id, 1, cancellationToken);
+        await _orderService.AddProductToOrder(order.Id, keyboard.Id, 1, cancellationToken);
+        await _orderService.AddProductToOrder(order.Id, earbuds.Id, 1, cancellationToken);
 
         ItemQuery itemQuery = new([], [], null, 0, 200);
         IAsyncEnumerable<Item> orderItems = _orderService.SearchItems(itemQuery, cancellationToken);
@@ -38,7 +40,17 @@ public class TestApp
         await _orderService.CompleteOrder(order.Id, cancellationToken);
 
         HistoryItemQuery query = new([order.Id], null, 0, 200);
+        IAsyncEnumerable<HistoryItem>? items = _orderService.SearchOrderHistory(query, cancellationToken);
 
-        return _orderService.SearchOrderHistory(query, cancellationToken);
+        await foreach (HistoryItem item in items)
+        {
+            string historyRecord = $"""
+            Record: {item.Id}
+                Order: {item.OrderId}
+                Kind:  {item.Kind.ToString()}
+            """;
+
+            Console.WriteLine(historyRecord);
+        }
     }
 }

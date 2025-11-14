@@ -14,6 +14,7 @@ public class GrpcExceptionToHttpCodeMiddleware : IMiddleware
         {
             context.Response.Clear();
             context.Response.StatusCode = (int)e.StatusCode;
+            context.Response.ContentType = "application/json";
             await context.Response.WriteAsJsonAsync(e.Status.Detail);
         }
     }

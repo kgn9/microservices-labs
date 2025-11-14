@@ -33,13 +33,14 @@ public class OrderClient
             response.CreatedAt.ToDateTime());
     }
 
-    public async Task AddItemAsync(long orderId, long productId, CancellationToken cancellationToken)
+    public async Task AddItemAsync(long orderId, long productId, int quantity, CancellationToken cancellationToken)
     {
         await _client.AddProductToOrderAsync(
             new AddProductToOrderRequest
             {
                 OrderId = orderId,
                 ProductId = productId,
+                Quantity = quantity,
             },
             cancellationToken: cancellationToken);
     }
@@ -55,11 +56,11 @@ public class OrderClient
             cancellationToken: cancellationToken);
     }
 
-    public async Task UpdateOrderStateAsync(long orderId, string newState, CancellationToken cancellationToken)
+    public async Task UpdateOrderStateAsync(long orderId, OrderState newState, CancellationToken cancellationToken)
     {
         switch (newState)
         {
-            case "Processing":
+            case OrderState.Processing:
                 await _client.StartProcessingOrderAsync(
                     new StartProcessingOrderRequest
                     {
@@ -68,7 +69,7 @@ public class OrderClient
                     cancellationToken: cancellationToken);
                 break;
 
-            case "Completed":
+            case OrderState.Completed:
                 await _client.CompleteOrderAsync(
                     new CompleteOrderRequest
                     {
@@ -77,7 +78,7 @@ public class OrderClient
                     cancellationToken: cancellationToken);
                 break;
 
-            case "Canceled":
+            case OrderState.Canceled:
                 await _client.CancelOrderAsync(
                     new CancelOrderRequest
                     {
@@ -99,7 +100,7 @@ public class OrderClient
                 PageSize = query.PageSize,
                 Cursor = query.Cursor,
                 CreatedBy = query.CreatedBy is null ? string.Empty : query.CreatedBy,
-                State = (OrderStateGrpc)(query.State is null ? 0 : query.State.Value),
+                State = (OrderStateGrpc)(query.State is null ? OrderState.Unspecified : query.State.Value),
                 Ids = { query.Ids ?? Array.Empty<long>() },
             });
 
@@ -124,9 +125,10 @@ public class OrderClient
                 OrderId = orderId,
                 PageSize = query.PageSize,
                 Cursor = query.Cursor,
-                Kind = (OrderHistoryItemKindGrpc)(query.Kind is null ? 0 : query.Kind.Value),
+                Kind = (OrderHistoryItemKindGrpc)(query.Kind is null ? OrderHistoryItemKind.Unspecified : query.Kind.Value),
                 Ids = { query.Ids ?? Array.Empty<long>() },
-            });
+            },
+            cancellationToken: cancellationToken);
 
         await foreach (SearchHistoryResponse? response in stream.ResponseStream.ReadAllAsync(cancellationToken: cancellationToken))
         {

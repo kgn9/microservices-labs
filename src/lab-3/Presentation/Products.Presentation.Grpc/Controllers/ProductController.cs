@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Grpc.Servers.Product;
+using Microsoft.IdentityModel.Tokens;
 using Products.Contracts;
 using Products.Models.Entities;
 using Products.Models.Queries;
@@ -36,13 +37,12 @@ public class ProductController : ProductService.ProductServiceBase
     {
         ProductQuery query = new(
             request.Ids.ToArray(),
-            request.MinPrice,
-            request.MaxPrice,
-            request.NameSubstr,
+            request.MinPrice == 0 ? null : request.MinPrice,
+            request.MaxPrice == 0 ? null : request.MaxPrice,
+            request.NameSubstr.IsNullOrEmpty() ? null : request.NameSubstr,
             request.Cursor,
             request.PageSize);
 
-        CancellationTokenSource source = new();
         IAsyncEnumerable<Product> products = _productService.QueryProductsAsync(query, context.CancellationToken);
 
         await foreach (Product product in products)

@@ -8,6 +8,8 @@ namespace Products.Application.Services;
 
 public class ProductService : IProductService
 {
+    private const int IdPlaceholder = 0;
+
     private readonly IProductRepository _productRepository;
 
     public ProductService(IProductRepository productRepository)
@@ -17,7 +19,7 @@ public class ProductService : IProductService
 
     public async Task<Product> CreateProduct(string name, decimal price, CancellationToken cancellationToken)
     {
-        Product product = new(0, name, price);
+        Product product = new(IdPlaceholder, name, price);
 
         return await _productRepository.CreateProduct(product, cancellationToken);
     }

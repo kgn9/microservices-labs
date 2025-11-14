@@ -7,7 +7,7 @@ public interface IOrderService
 {
     Task<Order> CreateOrder(string createdBy, CancellationToken cancellationToken);
 
-    Task AddProductToOrder(long orderId, long productId, CancellationToken cancellationToken);
+    Task AddProductToOrder(long orderId, long productId, int quantity, CancellationToken cancellationToken);
 
     Task RemoveProductFromOrder(long orderId, long productId, CancellationToken cancellationToken);
 

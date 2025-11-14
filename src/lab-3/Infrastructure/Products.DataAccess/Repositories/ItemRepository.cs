@@ -41,15 +41,10 @@ public class ItemRepository : IItemRepository
         await using NpgsqlCommand command = _connection.CreateCommand();
         command.CommandText = sql;
 
-        var parameters = new Dictionary<string, object?>()
-        {
-            { "order_id", item.OrderId },
-            { "product_id", item.ProductId },
-            { "quantity", item.Quantity },
-            { "deleted", item.Deleted },
-        };
-
-        command.AddParameters(parameters);
+        command.AddParameter("order_id", item.OrderId);
+        command.AddParameter("product_id", item.ProductId);
+        command.AddParameter("quantity", item.Quantity);
+        command.AddParameter("deleted", item.Deleted);
 
         await using NpgsqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
         await reader.ReadAsync(cancellationToken);

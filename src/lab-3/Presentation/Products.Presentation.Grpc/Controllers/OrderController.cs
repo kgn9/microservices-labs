@@ -38,7 +38,7 @@ public class OrderController : OrderService.OrderServiceBase
         AddProductToOrderRequest request,
         ServerCallContext context)
     {
-        await _orderService.AddProductToOrder(request.OrderId, request.ProductId, context.CancellationToken);
+        await _orderService.AddProductToOrder(request.OrderId, request.ProductId, request.Quantity, context.CancellationToken);
 
         return new AddProductToOrderResponse();
     }

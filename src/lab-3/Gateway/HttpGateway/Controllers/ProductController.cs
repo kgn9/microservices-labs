@@ -38,6 +38,6 @@ public class ProductController : ControllerBase
     {
         IAsyncEnumerable<ProductDto> dtos = _productClient.QueryProductsAsync(query, cancellationToken);
 
-        return Ok(new ProductsQueryResult(await dtos.ToArrayAsync()));
+        return Ok(new ProductsQueryResult(await dtos.ToArrayAsync(cancellationToken: cancellationToken)));
     }
 }

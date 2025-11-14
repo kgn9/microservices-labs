@@ -11,6 +11,10 @@ namespace Products.Application.Services;
 
 public class OrderService : IOrderService
 {
+    private const int IdPlaceholder = 0;
+    private const int CursorAtStart = 0;
+    private const int SingleItemPageSize = 1;
+
     private readonly IOrderRepository _orderReposotiry;
     private readonly IItemRepository _itemRepository;
     private readonly IOrderHistoryRepository _orderHistoryRepository;
@@ -25,11 +29,17 @@ public class OrderService : IOrderService
         _orderHistoryRepository = orderHistoryRepository;
     }
 
-    public async Task AddProductToOrder(long orderId, long productId, CancellationToken cancellationToken)
+    public async Task AddProductToOrder(long orderId, long productId, int quantity, CancellationToken cancellationToken)
     {
-        Item item = new(0, orderId, productId, 1);
+        Item item = new(IdPlaceholder, orderId, productId, quantity);
 
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+        OrderQuery orderQuery = new([orderId], null, null, CursorAtStart, SingleItemPageSize);
+        Order[] orders = await _orderReposotiry.QueryOrdersAsync(orderQuery, cancellationToken).ToArrayAsync(cancellationToken);
+
+        if (orders.Length < 1 || orders[0].State != OrderState.Created)
+            return;
 
         item = await _itemRepository.AddItemAsync(item, cancellationToken);
         HistoryItemAddedPayload payload = new(productId);
@@ -64,7 +74,7 @@ public class OrderService : IOrderService
     {
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-        Order order = new(0, OrderState.Created, DateTime.Now, createdBy);
+        Order order = new(IdPlaceholder, OrderState.Created, DateTime.Now, createdBy);
 
         order = await _orderReposotiry.CreateOrderAsync(order, cancellationToken);
         HistoryOrderCreatedPayload payload = new(order.CreatedBy);
@@ -89,14 +99,17 @@ public class OrderService : IOrderService
 
     public async Task RemoveProductFromOrder(long orderId, long productId, CancellationToken cancellationToken)
     {
-        long[] orders = new long[] { orderId };
-        long[] products = new long[] { productId };
-        ItemQuery query = new(orders, products, null, Cursor: 0, PageSize: 1);
+        ItemQuery query = new([orderId], [productId], null, CursorAtStart, SingleItemPageSize);
 
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
-        CancellationTokenSource source = new();
-        Item[] items = await _itemRepository.QueryItems(query, source.Token).ToArrayAsync();
+        OrderQuery orderQuery = new([orderId], null, null, CursorAtStart, SingleItemPageSize);
+        Order[] orders = await _orderReposotiry.QueryOrdersAsync(orderQuery, cancellationToken).ToArrayAsync(cancellationToken);
+
+        if (orders.Length < 1 || orders[0].State != OrderState.Created)
+            return;
+
+        Item[] items = await _itemRepository.QueryItems(query, cancellationToken).ToArrayAsync();
 
         if (items.Length > 0)
         {

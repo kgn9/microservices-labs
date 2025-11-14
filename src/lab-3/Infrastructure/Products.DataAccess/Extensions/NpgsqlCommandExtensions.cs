@@ -22,12 +22,4 @@ public static class NpgsqlCommandExtensions
         if (!dataTypeName.IsNullOrEmpty())
             parameter.DataTypeName = dataTypeName;
     }
-
-    public static void AddParameters(
-        this NpgsqlCommand command,
-        IEnumerable<KeyValuePair<string, object?>> parameters)
-    {
-        foreach (KeyValuePair<string, object?> p in parameters)
-            command.Parameters.Add(new NpgsqlParameter(p.Key, p.Value));
-    }
 }

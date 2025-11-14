@@ -67,7 +67,7 @@ public class ProductRepository : IProductRepository
         command.CommandText = sql;
 
         command.AddParameter("cursor", query.Cursor);
-        command.AddParameter("ids", query.Ids, dbType: NpgsqlDbType.Array | NpgsqlDbType.Bigint);
+        command.AddParameter("ids", query.Ids);
         command.AddParameter("min_price", query.MinPrice, dbType: NpgsqlDbType.Money);
         command.AddParameter("max_price", query.MaxPrice, dbType: NpgsqlDbType.Money);
         command.AddParameter("name_substr", query.NameSubstr, dbType: NpgsqlDbType.Text);

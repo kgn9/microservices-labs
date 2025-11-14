@@ -30,29 +30,59 @@ public class OrderServerInterceptor : Interceptor
         }
     }
 
-    public override Task<TResponse> ClientStreamingServerHandler<TRequest, TResponse>(
+    public override async Task<TResponse> ClientStreamingServerHandler<TRequest, TResponse>(
         IAsyncStreamReader<TRequest> requestStream,
         ServerCallContext context,
         ClientStreamingServerMethod<TRequest, TResponse> continuation)
     {
-        return base.ClientStreamingServerHandler(requestStream, context, continuation);
+        _logger.LogInformation($"Call: {context.Method}");
+
+        try
+        {
+            return await continuation(requestStream, context);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, $"Error thrown by {context.Method}.");
+            throw;
+        }
     }
 
-    public override Task ServerStreamingServerHandler<TRequest, TResponse>(
+    public override async Task ServerStreamingServerHandler<TRequest, TResponse>(
         TRequest request,
         IServerStreamWriter<TResponse> responseStream,
         ServerCallContext context,
         ServerStreamingServerMethod<TRequest, TResponse> continuation)
     {
-        return base.ServerStreamingServerHandler(request, responseStream, context, continuation);
+        _logger.LogInformation($"Call: {context.Method}");
+
+        try
+        {
+            await continuation(request, responseStream, context);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, $"Error thrown by {context.Method}.");
+            throw;
+        }
     }
 
-    public override Task DuplexStreamingServerHandler<TRequest, TResponse>(
+    public override async Task DuplexStreamingServerHandler<TRequest, TResponse>(
         IAsyncStreamReader<TRequest> requestStream,
         IServerStreamWriter<TResponse> responseStream,
         ServerCallContext context,
         DuplexStreamingServerMethod<TRequest, TResponse> continuation)
     {
-        return base.DuplexStreamingServerHandler(requestStream, responseStream, context, continuation);
+        _logger.LogInformation($"Call: {context.Method}");
+
+        try
+        {
+            await continuation(requestStream, responseStream, context);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, $"Error thrown by {context.Method}.");
+            throw;
+        }
     }
 }

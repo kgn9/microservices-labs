@@ -48,9 +48,10 @@ public class OrderController : ControllerBase
     public async Task<ActionResult> AddItemAsync(
         [FromRoute] long orderId,
         [FromQuery] long productId,
+        [FromQuery] int quantity,
         CancellationToken cancellationToken)
     {
-        await _orderClient.AddItemAsync(orderId, productId, cancellationToken);
+        await _orderClient.AddItemAsync(orderId, productId, quantity, cancellationToken);
 
         return Ok();
     }

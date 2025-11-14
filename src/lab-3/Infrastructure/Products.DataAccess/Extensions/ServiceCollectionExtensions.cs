@@ -47,6 +47,8 @@ public static class ServiceCollectionExtensions
             IOptions<Connection> options = provider.GetRequiredService<IOptions<Connection>>();
             Connection connection = options.Value;
 
+            Console.WriteLine(connection.ConnectionString);
+
             var builder = new NpgsqlDataSourceBuilder(connection.ConnectionString);
             builder.MapEnum<OrderHistoryItemKind>(pgName: "order_history_item_kind");
             builder.MapEnum<OrderState>(pgName: "order_state");
