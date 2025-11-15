@@ -42,7 +42,7 @@ public class OrderRepository : IOrderRepository
 
         return new Order(
             reader.GetInt64("order_id"),
-            await reader.GetFieldValueAsync<OrderState>("order_state", cancellationToken: cancellationToken),
+            reader.GetFieldValue<OrderState>("order_state"),
             reader.GetDateTime("order_created_at"),
             reader.GetString("order_created_by"));
     }
