@@ -22,5 +22,6 @@ WebApplication app = builder.Build();
 app.UseRouting();
 app.UsePresentation();
 
-await app.RunAsync();
+await app.StartAsync();
 await app.Services.MigrationsUp();
+await app.WaitForShutdownAsync();

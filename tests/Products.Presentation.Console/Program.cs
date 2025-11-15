@@ -35,7 +35,6 @@ builder.Services.AddSingleton<TestApp>();
 IHost app = builder.Build();
 
 await app.StartAsync();
-await app.Services.MigrationsUp();
 await app.Services.GetRequiredService<TestApp>().RunTestAsync();
 await app.Services.MigrationsDown(0);
 await app.StopAsync();
