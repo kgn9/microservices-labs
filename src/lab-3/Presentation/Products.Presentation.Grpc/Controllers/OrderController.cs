@@ -28,7 +28,7 @@ public class OrderController : OrderService.OrderServiceBase
         return new CreateOrderResponse
         {
             Id = order.Id,
-            State = (OrderStateGrpc)order.State,
+            State = MapToOrderStateGrpc(order.State),
             CreatedAt = Timestamp.FromDateTime(order.CreatedAt),
             CreatedBy = order.CreatedBy,
         };
@@ -86,7 +86,7 @@ public class OrderController : OrderService.OrderServiceBase
     {
         OrderQuery query = new(
             request.Ids.ToArray(),
-            request.State == OrderStateGrpc.OrderStateUnspecified ? null : (OrderState)request.State,
+            request.State == OrderStateGrpc.OrderStateUnspecified ? null : MapToOrderState(request.State),
             request.CreatedBy.IsNullOrEmpty() ? null : request.CreatedBy,
             request.Cursor,
             request.PageSize);
@@ -98,7 +98,7 @@ public class OrderController : OrderService.OrderServiceBase
             var response = new QueryOrdersResponse
             {
                 OrderId = order.Id,
-                State = (OrderStateGrpc)order.State,
+                State = MapToOrderStateGrpc(order.State),
                 CreatedAt = Timestamp.FromDateTime(order.CreatedAt),
                 CreatedBy = order.CreatedBy,
             };
@@ -114,7 +114,7 @@ public class OrderController : OrderService.OrderServiceBase
     {
         HistoryItemQuery query = new(
             [request.OrderId],
-            request.Kind == OrderHistoryItemKindGrpc.OrderHistoryItemKindUnspecified ? null : (OrderHistoryItemKind)request.Kind,
+            request.Kind == OrderHistoryItemKindGrpc.OrderHistoryItemKindUnspecified ? null : MapToOrderHistoryItemKind(request.Kind),
             request.Cursor,
             request.PageSize);
 
@@ -154,7 +154,7 @@ public class OrderController : OrderService.OrderServiceBase
                     {
                         response.StatusChanged = new OrderStatusChangedHistory
                         {
-                            NewStatus = (OrderStateGrpc)payload.CurrentState,
+                            NewStatus = MapToOrderStateGrpc(payload.CurrentState),
                         };
                     }
 
@@ -194,5 +194,43 @@ public class OrderController : OrderService.OrderServiceBase
 
             await responseStream.WriteAsync(response);
         }
+    }
+
+    public OrderStateGrpc MapToOrderStateGrpc(OrderState state)
+    {
+        return state switch
+        {
+            OrderState.Created => OrderStateGrpc.OrderStateCreated,
+            OrderState.Processing => OrderStateGrpc.OrderStateProcessing,
+            OrderState.Completed => OrderStateGrpc.OrderStateCompleted,
+            OrderState.Canceled => OrderStateGrpc.OrderStateUnspecified,
+            OrderState.Unspecified => OrderStateGrpc.OrderStateUnspecified,
+            _ => OrderStateGrpc.OrderStateUnspecified,
+        };
+    }
+
+    public OrderState MapToOrderState(OrderStateGrpc state)
+    {
+        return state switch
+        {
+            OrderStateGrpc.OrderStateUnspecified => OrderState.Unspecified,
+            OrderStateGrpc.OrderStateCreated => OrderState.Created,
+            OrderStateGrpc.OrderStateProcessing => OrderState.Completed,
+            OrderStateGrpc.OrderStateCompleted => OrderState.Completed,
+            _ => OrderState.Unspecified,
+        };
+    }
+
+    public OrderHistoryItemKind MapToOrderHistoryItemKind(OrderHistoryItemKindGrpc kind)
+    {
+        return kind switch
+        {
+            OrderHistoryItemKindGrpc.OrderHistoryItemKindUnspecified => OrderHistoryItemKind.Unspecified,
+            OrderHistoryItemKindGrpc.OrderHistoryItemKindCreated => OrderHistoryItemKind.Created,
+            OrderHistoryItemKindGrpc.OrderHistoryItemKindItemAdded => OrderHistoryItemKind.ItemAdded,
+            OrderHistoryItemKindGrpc.OrderHistoryItemKindItemRemoved => OrderHistoryItemKind.ItemRemoved,
+            OrderHistoryItemKindGrpc.OrderHistoryItemKindStateChanged => OrderHistoryItemKind.StateChanged,
+            _ => OrderHistoryItemKind.Unspecified,
+        };
     }
 }

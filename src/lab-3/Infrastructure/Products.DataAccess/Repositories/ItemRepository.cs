@@ -11,17 +11,19 @@ namespace Products.DataAccess.Repositories;
 
 public class ItemRepository : IItemRepository
 {
-    private readonly NpgsqlConnection _connection;
+    private readonly NpgsqlDataSource _dataSource;
 
-    public ItemRepository(NpgsqlConnection connection)
+    public ItemRepository(NpgsqlDataSource dataSource)
     {
-        _connection = connection;
+        _dataSource = dataSource;
     }
 
     public async Task<Item> AddItemAsync(Item item, CancellationToken cancellationToken)
     {
-        if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync(cancellationToken);
+        using NpgsqlConnection connection = _dataSource.CreateConnection();
+
+        if (connection.State != ConnectionState.Open)
+            await connection.OpenAsync(cancellationToken);
 
         const string sql = """
         INSERT INTO order_items (
@@ -38,7 +40,7 @@ public class ItemRepository : IItemRepository
             order_item_deleted
         """;
 
-        await using NpgsqlCommand command = _connection.CreateCommand();
+        await using NpgsqlCommand command = connection.CreateCommand();
         command.CommandText = sql;
 
         command.AddParameter("order_id", item.OrderId);
@@ -60,8 +62,10 @@ public class ItemRepository : IItemRepository
         ItemQuery query,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync(cancellationToken);
+        using NpgsqlConnection connection = _dataSource.CreateConnection();
+
+        if (connection.State != ConnectionState.Open)
+            await connection.OpenAsync(cancellationToken);
 
         const string sql = """
         SELECT
@@ -80,7 +84,7 @@ public class ItemRepository : IItemRepository
         LIMIT :page_size;
         """;
 
-        await using NpgsqlCommand command = _connection.CreateCommand();
+        await using NpgsqlCommand command = connection.CreateCommand();
         command.CommandText = sql;
 
         command.AddParameter("cursor", query.Cursor);
@@ -103,8 +107,10 @@ public class ItemRepository : IItemRepository
 
     public async Task RemoveItemAsync(long itemId, CancellationToken cancellationToken)
     {
-        if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync(cancellationToken);
+        using NpgsqlConnection connection = _dataSource.CreateConnection();
+
+        if (connection.State != ConnectionState.Open)
+            await connection.OpenAsync(cancellationToken);
 
         const string sql = """
         UPDATE order_items
@@ -112,7 +118,7 @@ public class ItemRepository : IItemRepository
         WHERE order_item_id = :id
         """;
 
-        await using NpgsqlCommand command = _connection.CreateCommand();
+        await using NpgsqlCommand command = connection.CreateCommand();
 
         command.CommandText = sql;
 

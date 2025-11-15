@@ -11,17 +11,19 @@ namespace Products.DataAccess.Repositories;
 
 public class ProductRepository : IProductRepository
 {
-    private readonly NpgsqlConnection _connection;
+    private readonly NpgsqlDataSource _dataSource;
 
-    public ProductRepository(NpgsqlConnection connection)
+    public ProductRepository(NpgsqlDataSource dataSource)
     {
-        _connection = connection;
+        _dataSource = dataSource;
     }
 
     public async Task<Product> CreateProduct(Product product, CancellationToken cancellationToken)
     {
-        if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync(cancellationToken);
+        using NpgsqlConnection connection = _dataSource.CreateConnection();
+
+        if (connection.State != ConnectionState.Open)
+            await connection.OpenAsync(cancellationToken);
 
         const string sql = """
         INSERT INTO products (product_name, product_price)
@@ -29,7 +31,7 @@ public class ProductRepository : IProductRepository
         RETURNING product_id, product_name, product_price
         """;
 
-        await using NpgsqlCommand command = _connection.CreateCommand();
+        await using NpgsqlCommand command = connection.CreateCommand();
         command.CommandText = sql;
         command.AddParameter("name", product.Name);
         command.AddParameter("price", product.Price);
@@ -47,8 +49,10 @@ public class ProductRepository : IProductRepository
         ProductQuery query,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync(cancellationToken);
+        using NpgsqlConnection connection = _dataSource.CreateConnection();
+
+        if (connection.State != ConnectionState.Open)
+            await connection.OpenAsync(cancellationToken);
 
         const string sql = """
         SELECT product_id, product_name, product_price
@@ -63,7 +67,7 @@ public class ProductRepository : IProductRepository
         LIMIT :page_size;
         """;
 
-        await using NpgsqlCommand command = _connection.CreateCommand();
+        await using NpgsqlCommand command = connection.CreateCommand();
         command.CommandText = sql;
 
         command.AddParameter("cursor", query.Cursor);

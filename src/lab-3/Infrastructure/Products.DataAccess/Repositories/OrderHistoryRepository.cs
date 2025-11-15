@@ -13,11 +13,11 @@ namespace Products.DataAccess.Repositories;
 
 public class OrderHistoryRepository : IOrderHistoryRepository
 {
-    private readonly NpgsqlConnection _connection;
+    private readonly NpgsqlDataSource _dataSource;
 
-    public OrderHistoryRepository(NpgsqlConnection connection)
+    public OrderHistoryRepository(NpgsqlDataSource dataSource)
     {
-        _connection = connection;
+        _dataSource = dataSource;
     }
 
     public async Task<HistoryItem> AddRecordAsync(
@@ -26,8 +26,10 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         IHistoryItemPayload payload,
         CancellationToken cancellationToken)
     {
-        if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync(cancellationToken);
+        using NpgsqlConnection connection = _dataSource.CreateConnection();
+
+        if (connection.State != ConnectionState.Open)
+            await connection.OpenAsync(cancellationToken);
 
         const string sql = """
         INSERT INTO order_history (
@@ -46,7 +48,7 @@ public class OrderHistoryRepository : IOrderHistoryRepository
 
         string serializedPayload = JsonSerializer.Serialize(payload);
 
-        await using NpgsqlCommand command = _connection.CreateCommand();
+        await using NpgsqlCommand command = connection.CreateCommand();
         command.CommandText = sql;
         command.AddParameter("order_id", orderId);
         command.AddParameter("created_at", DateTime.Now);
@@ -71,8 +73,10 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         HistoryItemQuery query,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync(cancellationToken);
+        using NpgsqlConnection connection = _dataSource.CreateConnection();
+
+        if (connection.State != ConnectionState.Open)
+            await connection.OpenAsync(cancellationToken);
 
         const string sql = """
         SELECT
@@ -90,7 +94,7 @@ public class OrderHistoryRepository : IOrderHistoryRepository
         LIMIT :page_size;
         """;
 
-        await using NpgsqlCommand command = _connection.CreateCommand();
+        await using NpgsqlCommand command = connection.CreateCommand();
         command.CommandText = sql;
 
         command.AddParameter("cursor", query.Cursor);
@@ -110,7 +114,7 @@ public class OrderHistoryRepository : IOrderHistoryRepository
             yield return new HistoryItem(
                 reader.GetInt64("order_history_item_id"),
                 reader.GetInt64("order_id"),
-                await reader.GetFieldValueAsync<OrderHistoryItemKind>("order_history_item_kind", cancellationToken),
+                reader.GetFieldValue<OrderHistoryItemKind>("order_history_item_kind"),
                 reader.GetDateTime("order_history_item_created_at"),
                 deserializedPayload);
         }

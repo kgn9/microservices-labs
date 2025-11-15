@@ -17,18 +17,18 @@ public class OrderClient
         _client = client;
     }
 
-    public async Task<OrderDto> CreateOrderAsync(OrderDto orderDto, CancellationToken cancellationToken)
+    public async Task<OrderDto> CreateOrderAsync(OrderRequest orderRequest, CancellationToken cancellationToken)
     {
         CreateOrderResponse response = await _client.CreateOrderAsync(
             new CreateOrderRequest
             {
-                CreatedBy = orderDto.CreateBy,
+                CreatedBy = orderRequest.CreateBy,
             },
             cancellationToken: cancellationToken);
 
         return new OrderDto(
             response.Id,
-            (OrderState)response.State,
+            MapToOrderState(response.State),
             response.CreatedBy,
             response.CreatedAt.ToDateTime());
     }
@@ -100,7 +100,7 @@ public class OrderClient
                 PageSize = query.PageSize,
                 Cursor = query.Cursor,
                 CreatedBy = query.CreatedBy is null ? string.Empty : query.CreatedBy,
-                State = (OrderStateGrpc)(query.State is null ? OrderState.Unspecified : query.State.Value),
+                State = MapToOrderStateGrpc(query.State is null ? OrderState.Unspecified : query.State.Value),
                 Ids = { query.Ids ?? Array.Empty<long>() },
             });
 
@@ -108,7 +108,7 @@ public class OrderClient
         {
             yield return new OrderDto(
                 response.OrderId,
-                (OrderState)response.State,
+                MapToOrderState(response.State),
                 response.CreatedBy,
                 response.CreatedAt.ToDateTime());
         }
@@ -125,7 +125,7 @@ public class OrderClient
                 OrderId = orderId,
                 PageSize = query.PageSize,
                 Cursor = query.Cursor,
-                Kind = (OrderHistoryItemKindGrpc)(query.Kind is null ? OrderHistoryItemKind.Unspecified : query.Kind.Value),
+                Kind = MapToOrderHistoryItemKindGrpc(query.Kind is null ? OrderHistoryItemKind.Unspecified : query.Kind.Value),
                 Ids = { query.Ids ?? Array.Empty<long>() },
             },
             cancellationToken: cancellationToken);
@@ -141,7 +141,7 @@ public class OrderClient
                     break;
 
                 case SearchHistoryResponse.RecordDetailOneofCase.StatusChanged:
-                    dto = new HistoryStateChanged((OrderState)response.StatusChanged.NewStatus);
+                    dto = new HistoryStateChanged(MapToOrderState(response.StatusChanged.NewStatus));
                     break;
 
                 case SearchHistoryResponse.RecordDetailOneofCase.ItemChanged:
@@ -159,5 +159,56 @@ public class OrderClient
 
             yield return dto;
         }
+    }
+
+    public OrderStateGrpc MapToOrderStateGrpc(OrderState state)
+    {
+        return state switch
+        {
+            OrderState.Created => OrderStateGrpc.OrderStateCreated,
+            OrderState.Processing => OrderStateGrpc.OrderStateProcessing,
+            OrderState.Completed => OrderStateGrpc.OrderStateCompleted,
+            OrderState.Canceled => OrderStateGrpc.OrderStateUnspecified,
+            OrderState.Unspecified => OrderStateGrpc.OrderStateUnspecified,
+            _ => OrderStateGrpc.OrderStateUnspecified,
+        };
+    }
+
+    public OrderState MapToOrderState(OrderStateGrpc state)
+    {
+        return state switch
+        {
+            OrderStateGrpc.OrderStateUnspecified => OrderState.Unspecified,
+            OrderStateGrpc.OrderStateCreated => OrderState.Created,
+            OrderStateGrpc.OrderStateProcessing => OrderState.Completed,
+            OrderStateGrpc.OrderStateCompleted => OrderState.Completed,
+            _ => OrderState.Unspecified,
+        };
+    }
+
+    public OrderHistoryItemKind MapToOrderHistoryItemKind(OrderHistoryItemKindGrpc kind)
+    {
+        return kind switch
+        {
+            OrderHistoryItemKindGrpc.OrderHistoryItemKindUnspecified => OrderHistoryItemKind.Unspecified,
+            OrderHistoryItemKindGrpc.OrderHistoryItemKindCreated => OrderHistoryItemKind.Created,
+            OrderHistoryItemKindGrpc.OrderHistoryItemKindItemAdded => OrderHistoryItemKind.ItemAdded,
+            OrderHistoryItemKindGrpc.OrderHistoryItemKindItemRemoved => OrderHistoryItemKind.ItemRemoved,
+            OrderHistoryItemKindGrpc.OrderHistoryItemKindStateChanged => OrderHistoryItemKind.StateChanged,
+            _ => OrderHistoryItemKind.Unspecified,
+        };
+    }
+
+    public OrderHistoryItemKindGrpc MapToOrderHistoryItemKindGrpc(OrderHistoryItemKind kind)
+    {
+        return kind switch
+        {
+            OrderHistoryItemKind.Unspecified => OrderHistoryItemKindGrpc.OrderHistoryItemKindUnspecified,
+            OrderHistoryItemKind.Created => OrderHistoryItemKindGrpc.OrderHistoryItemKindCreated,
+            OrderHistoryItemKind.ItemAdded => OrderHistoryItemKindGrpc.OrderHistoryItemKindStateChanged,
+            OrderHistoryItemKind.ItemRemoved => OrderHistoryItemKindGrpc.OrderHistoryItemKindStateChanged,
+            OrderHistoryItemKind.StateChanged => OrderHistoryItemKindGrpc.OrderHistoryItemKindStateChanged,
+            _ => OrderHistoryItemKindGrpc.OrderHistoryItemKindUnspecified,
+        };
     }
 }

@@ -20,13 +20,13 @@ public class ProductController : ControllerBase
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<ProductDto>> AddProduct(
+    public async Task<ActionResult<ProductResponse>> AddProduct(
         [FromBody] ProductDto productDto,
         CancellationToken cancellationToken)
     {
-        productDto = await _productClient.CreateProductAsync(productDto, cancellationToken);
+        ProductResponse response = await _productClient.CreateProductAsync(productDto, cancellationToken);
 
-        return Ok(productDto);
+        return Ok(response);
     }
 
     [HttpGet]
@@ -36,7 +36,7 @@ public class ProductController : ControllerBase
         [FromQuery] ProductQuery query,
         CancellationToken cancellationToken)
     {
-        IAsyncEnumerable<ProductDto> dtos = _productClient.QueryProductsAsync(query, cancellationToken);
+        IAsyncEnumerable<ProductResponse> dtos = _productClient.QueryProductsAsync(query, cancellationToken);
 
         return Ok(new ProductsQueryResult(await dtos.ToArrayAsync(cancellationToken: cancellationToken)));
     }

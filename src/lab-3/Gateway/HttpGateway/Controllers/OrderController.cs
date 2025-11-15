@@ -22,10 +22,10 @@ public class OrderController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<OrderDto>> AddOrderAsync(
-        [FromBody] OrderDto orderDto,
+        [FromBody] OrderRequest orderRequest,
         CancellationToken cancellationToken)
     {
-        orderDto = await _orderClient.CreateOrderAsync(orderDto, cancellationToken);
+        OrderDto orderDto = await _orderClient.CreateOrderAsync(orderRequest, cancellationToken);
 
         return Ok(orderDto);
     }

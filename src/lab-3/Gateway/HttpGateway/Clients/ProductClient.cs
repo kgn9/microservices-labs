@@ -15,7 +15,7 @@ public class ProductClient
         _client = client;
     }
 
-    public async Task<ProductDto> CreateProductAsync(ProductDto productDto, CancellationToken cancellationToken)
+    public async Task<ProductResponse> CreateProductAsync(ProductDto productDto, CancellationToken cancellationToken)
     {
         CreateProductResponse response = await _client.CreateProductAsync(
             new CreateProductRequest
@@ -25,13 +25,13 @@ public class ProductClient
             },
             cancellationToken: cancellationToken);
 
-        return new ProductDto(
+        return new ProductResponse(
             response.Id,
             response.Name,
             response.Price);
     }
 
-    public async IAsyncEnumerable<ProductDto> QueryProductsAsync(ProductQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<ProductResponse> QueryProductsAsync(ProductQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         AsyncServerStreamingCall<QueryProductsResponse> stream = _client.QueryProducts(
             new QueryProductsRequest
@@ -46,7 +46,7 @@ public class ProductClient
 
         await foreach (QueryProductsResponse? response in stream.ResponseStream.ReadAllAsync(cancellationToken: cancellationToken))
         {
-            yield return new ProductDto(
+            yield return new ProductResponse(
                 response.Id,
                 response.Name,
                 response.Price);

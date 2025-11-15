@@ -11,17 +11,19 @@ namespace Products.DataAccess.Repositories;
 
 public class OrderRepository : IOrderRepository
 {
-    private readonly NpgsqlConnection _connection;
+    private readonly NpgsqlDataSource _dataSource;
 
-    public OrderRepository(NpgsqlConnection connection)
+    public OrderRepository(NpgsqlDataSource dataSource)
     {
-        _connection = connection;
+        _dataSource = dataSource;
     }
 
     public async Task<Order> CreateOrderAsync(Order order, CancellationToken cancellationToken)
     {
-        if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync(cancellationToken);
+        using NpgsqlConnection connection = _dataSource.CreateConnection();
+
+        if (connection.State != ConnectionState.Open)
+            await connection.OpenAsync(cancellationToken);
 
         const string sql = """
         INSERT INTO orders (order_state, order_created_at, order_created_by)
@@ -29,7 +31,7 @@ public class OrderRepository : IOrderRepository
         RETURNING order_id, order_state, order_created_at, order_created_by;
         """;
 
-        await using NpgsqlCommand command = _connection.CreateCommand();
+        await using NpgsqlCommand command = connection.CreateCommand();
         command.CommandText = sql;
         command.AddParameter("state", OrderState.Created);
         command.AddParameter("created_at", DateTime.Now);
@@ -49,8 +51,10 @@ public class OrderRepository : IOrderRepository
         OrderQuery query,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync(cancellationToken);
+        using NpgsqlConnection connection = _dataSource.CreateConnection();
+
+        if (connection.State != ConnectionState.Open)
+            await connection.OpenAsync(cancellationToken);
 
         const string sql = """
         SELECT order_id, order_state, order_created_at, order_created_by
@@ -64,7 +68,7 @@ public class OrderRepository : IOrderRepository
         LIMIT :page_size;
         """;
 
-        await using NpgsqlCommand command = _connection.CreateCommand();
+        await using NpgsqlCommand command = connection.CreateCommand();
         command.CommandText = sql;
 
         command.AddParameter("cursor", query.Cursor);
@@ -79,7 +83,7 @@ public class OrderRepository : IOrderRepository
         {
             yield return new Order(
                 reader.GetInt64("order_id"),
-                await reader.GetFieldValueAsync<OrderState>("order_state", cancellationToken),
+                reader.GetFieldValue<OrderState>("order_state"),
                 reader.GetDateTime("order_created_at"),
                 reader.GetString("order_created_by"));
         }
@@ -87,8 +91,10 @@ public class OrderRepository : IOrderRepository
 
     public async Task<Order> ChangeOrderStatus(long orderId, OrderState newState, CancellationToken cancellationToken)
     {
-        if (_connection.State != ConnectionState.Open)
-            await _connection.OpenAsync(cancellationToken);
+        using NpgsqlConnection connection = _dataSource.CreateConnection();
+
+        if (connection.State != ConnectionState.Open)
+            await connection.OpenAsync(cancellationToken);
 
         const string sql = """
         UPDATE orders
@@ -97,7 +103,7 @@ public class OrderRepository : IOrderRepository
         RETURNING order_id, order_state, order_created_at, order_created_by;
         """;
 
-        await using NpgsqlCommand command = _connection.CreateCommand();
+        await using NpgsqlCommand command = connection.CreateCommand();
         command.CommandText = sql;
         command.AddParameter("state", newState);
         command.AddParameter("id", orderId);
@@ -107,7 +113,7 @@ public class OrderRepository : IOrderRepository
 
         return new Order(
             reader.GetInt64("order_id"),
-            await reader.GetFieldValueAsync<OrderState>("order_state", cancellationToken: cancellationToken),
+            reader.GetFieldValue<OrderState>("order_state"),
             reader.GetDateTime("order_created_at"),
             reader.GetString("order_created_by"));
     }
