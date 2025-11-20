@@ -1,0 +1,34 @@
+using Confluent.Kafka;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using System.Threading.Channels;
+
+namespace Lab4.Kafka.Consumer;
+
+public class KafkaConsumerBatchingHandler<TKey, TValue>
+{
+    private readonly IServiceProvider _serviceProvider;
+    private readonly IOptions<BatchingOptions> _options;
+
+    public KafkaConsumerBatchingHandler(IServiceProvider serviceProvider, IOptions<BatchingOptions> options)
+    {
+        _serviceProvider = serviceProvider;
+        _options = options;
+    }
+
+    public async Task HandleAsync(ChannelReader<Message<TKey, TValue>> reader, CancellationToken cancellationToken)
+    {
+        await Task.Yield();
+
+        IAsyncEnumerable<IReadOnlyList<Message<TKey, TValue>>> messageChuncks = reader
+            .ReadAllAsync(cancellationToken)
+            .ChunkAsync(_options.Value.BatchCount, _options.Value.Timeout);
+
+        IKafkaConsumerHandler<TKey, TValue> handler = _serviceProvider.GetRequiredService<IKafkaConsumerHandler<TKey, TValue>>();
+
+        await foreach (IReadOnlyList<Message<TKey, TValue>> chunck in messageChuncks)
+        {
+            await handler.HandleAsync(chunck, cancellationToken);
+        }
+    }
+}

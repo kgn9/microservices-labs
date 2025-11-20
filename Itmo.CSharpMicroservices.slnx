@@ -24,8 +24,11 @@
   </Folder>
   <Folder Name="/src/lab-3/Presentation/">
     <Project Path="src/lab-3/Presentation/Products.Presentation.Grpc/Products.Presentation.Grpc.csproj" />
+    <Project Path="src/lab-3/Presentation/Products.Presentation.Kafka/Products.Presentation.Kafka.csproj" />
   </Folder>
-  <Folder Name="/src/lab-4/" />
+  <Folder Name="/src/lab-4/">
+    <Project Path="src/lab-4/Lab4.Kafka/Lab4.Kafka.csproj" />
+  </Folder>
   <Folder Name="/src/lab-5/" />
   <Folder Name="/tests/">
     <Project Path="tests/Products.Presentation.Console/Products.Presentation.ConsoleApp.csproj" />
