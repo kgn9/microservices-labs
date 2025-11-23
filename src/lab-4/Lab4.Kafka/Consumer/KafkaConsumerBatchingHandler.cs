@@ -20,15 +20,16 @@ public class KafkaConsumerBatchingHandler<TKey, TValue>
     {
         await Task.Yield();
 
-        IAsyncEnumerable<IReadOnlyList<Message<TKey, TValue>>> messageChuncks = reader
+        IAsyncEnumerable<IReadOnlyList<Message<TKey, TValue>>> messageChunks = reader
             .ReadAllAsync(cancellationToken)
             .ChunkAsync(_options.Value.BatchCount, _options.Value.Timeout);
 
-        IKafkaConsumerHandler<TKey, TValue> handler = _serviceProvider.GetRequiredService<IKafkaConsumerHandler<TKey, TValue>>();
+        IKafkaConsumerHandler<TKey, TValue> handler = _serviceProvider
+            .GetRequiredService<IKafkaConsumerHandler<TKey, TValue>>();
 
-        await foreach (IReadOnlyList<Message<TKey, TValue>> chunck in messageChuncks)
+        await foreach (IReadOnlyList<Message<TKey, TValue>> chunk in messageChunks)
         {
-            await handler.HandleAsync(chunck, cancellationToken);
+            await handler.HandleAsync(chunk, cancellationToken);
         }
     }
 }

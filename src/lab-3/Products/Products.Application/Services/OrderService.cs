@@ -59,6 +59,15 @@ public class OrderService : IOrderService
         transaction.Complete();
     }
 
+    public async Task WriteOrderHistory(long orderId, HistoryItem historyItem, CancellationToken cancellationToken)
+    {
+        await _orderHistoryRepository.AddRecordAsync(
+            orderId,
+            historyItem.Kind,
+            historyItem.Payload ?? new HistoryOrderCreatedPayload(string.Empty),
+            cancellationToken);
+    }
+
     public async Task CompleteOrder(long orderId, CancellationToken cancellationToken)
     {
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);

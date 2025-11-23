@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\Infrastructure\Products.DataAccess\Products.DataAccess.csproj" />
     <ProjectReference Include="..\..\Products\Products.Application\Products.Application.csproj" />
     <ProjectReference Include="..\..\Products\Products.Contracts\Products.Contracts.csproj" />
+    <ProjectReference Include="..\Products.Presentation.Kafka\Products.Presentation.Kafka.csproj" />
   </ItemGroup>
 
 </Project>

@@ -10,7 +10,11 @@ public class KafkaProducer<TKey, TValue> : IKafkaProducer<TKey, TValue>
     private readonly ILogger _logger;
     private readonly IOptions<ProducerOptions> _options;
 
-    public KafkaProducer(IOptions<ProducerOptions> options, ILogger logger)
+    public KafkaProducer(
+        IOptions<ProducerOptions> options,
+        ILogger logger,
+        ISerializer<TKey> keySerializer,
+        ISerializer<TValue> valueSerializer)
     {
         _logger = logger;
         _options = options;
@@ -23,24 +27,23 @@ public class KafkaProducer<TKey, TValue> : IKafkaProducer<TKey, TValue>
         };
 
         _producer = new ProducerBuilder<TKey, TValue>(config)
+            .SetKeySerializer(keySerializer)
+            .SetValueSerializer(valueSerializer)
             .Build();
     }
 
     public async Task ProduceAsync(
-        IAsyncEnumerable<Message<TKey, TValue>> kafkaMessages,
+        Message<TKey, TValue> kafkaMessage,
         CancellationToken cancellationToken)
     {
         string topicName = _options.Value.TopicName;
 
         try
         {
-            await foreach (Message<TKey, TValue> message in kafkaMessages)
-            {
-                await _producer.ProduceAsync(
-                    topicName,
-                    message,
-                    cancellationToken);
-            }
+            await _producer.ProduceAsync(
+                topicName,
+                kafkaMessage,
+                cancellationToken);
         }
         catch (Exception e)
         {

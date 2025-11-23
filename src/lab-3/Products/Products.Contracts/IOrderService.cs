@@ -17,6 +17,8 @@ public interface IOrderService
 
     Task CancelOrder(long orderId, CancellationToken cancellationToken);
 
+    Task WriteOrderHistory(long orderId, HistoryItem historyItem, CancellationToken cancellationToken);
+
     IAsyncEnumerable<Order> QueryOrdersAsync(OrderQuery query, CancellationToken cancellationToken);
 
     IAsyncEnumerable<HistoryItem> SearchOrderHistory(HistoryItemQuery query, CancellationToken cancellationToken);

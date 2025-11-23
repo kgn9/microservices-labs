@@ -30,7 +30,7 @@ public class KafkaConsumerBackgroundService<TKey, TValue> : BackgroundService
 
     private async Task RestartUntilStoppedAsync(CancellationToken cancellationToken)
     {
-        while (cancellationToken.IsCancellationRequested is false)
+        while (!cancellationToken.IsCancellationRequested)
         {
             try
             {
@@ -47,8 +47,8 @@ public class KafkaConsumerBackgroundService<TKey, TValue> : BackgroundService
     {
         var channel = Channel.CreateBounded<Message<TKey, TValue>>(_options.Value.BatchSize);
 
-        IKafkaConsumerReader<TKey, TValue> reader = _serviceProvider
-            .GetRequiredService<IKafkaConsumerReader<TKey, TValue>>();
+        KafkaConsumerReader<TKey, TValue> reader = _serviceProvider
+            .GetRequiredService<KafkaConsumerReader<TKey, TValue>>();
 
         KafkaConsumerBatchingHandler<TKey, TValue> handler = new(_serviceProvider, _options);
 

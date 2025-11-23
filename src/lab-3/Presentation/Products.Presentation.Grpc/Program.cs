@@ -3,6 +3,7 @@ using Products.DataAccess;
 using Products.DataAccess.Extensions;
 using Products.Presentation.Grpc.BackgroundServices;
 using Products.Presentation.Grpc.Extensions;
+using Products.Presentation.Kafka.Extensions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder();
 
@@ -14,7 +15,8 @@ builder.Services.AddLogging();
 builder.Services.AddConnection(builder.Configuration);
 builder.Services.AddRepositories();
 builder.Services.AddServices();
-builder.Services.AddPresentation();
+builder.Services.AddKafkaPresentation(builder.Configuration);
+builder.Services.AddGrpcPresentation();
 builder.Services.AddMigrations();
 
 WebApplication app = builder.Build();

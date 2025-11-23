@@ -7,16 +7,19 @@ using Products.Models.Entities;
 using Products.Models.Enums;
 using Products.Models.Payloads;
 using Products.Models.Queries;
+using Products.Presentation.Kafka.Producer;
 
 namespace Products.Presentation.Grpc.Controllers;
 
 public class OrderController : OrderService.OrderServiceBase
 {
     private readonly IOrderService _orderService;
+    private readonly IOrderCreationProducerHandler _kafkaProducerHandler;
 
-    public OrderController(IOrderService orderService)
+    public OrderController(IOrderService orderService, IOrderCreationProducerHandler kafkaProducerHandler)
     {
         _orderService = orderService;
+        _kafkaProducerHandler = kafkaProducerHandler;
     }
 
     public override async Task<CreateOrderResponse> CreateOrder(
@@ -24,6 +27,8 @@ public class OrderController : OrderService.OrderServiceBase
         ServerCallContext context)
     {
         Order order = await _orderService.CreateOrder(request.CreatedBy, context.CancellationToken);
+
+        await _kafkaProducerHandler.OrderCreated(order, context.CancellationToken);
 
         return new CreateOrderResponse
         {
@@ -75,6 +80,7 @@ public class OrderController : OrderService.OrderServiceBase
         ServerCallContext context)
     {
         await _orderService.ProcessOrder(request.OrderId, context.CancellationToken);
+        await _kafkaProducerHandler.OrderProcessingStarted(request.OrderId, DateTime.Now, context.CancellationToken);
 
         return new StartProcessingOrderResponse();
     }

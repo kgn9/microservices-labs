@@ -27,6 +27,7 @@
     <Project Path="src/lab-3/Presentation/Products.Presentation.Kafka/Products.Presentation.Kafka.csproj" />
   </Folder>
   <Folder Name="/src/lab-4/">
+    <File Path="src/lab-4/docker-compose.yaml" />
     <Project Path="src/lab-4/Lab4.Kafka/Lab4.Kafka.csproj" />
   </Folder>
   <Folder Name="/src/lab-5/" />

@@ -4,13 +4,20 @@ using System.Threading.Channels;
 
 namespace Lab4.Kafka.Consumer;
 
-public class KafkaConsumerReader<TKey, TValue> : IKafkaConsumerReader<TKey, TValue>
+public class KafkaConsumerReader<TKey, TValue>
 {
     private readonly IOptions<ConsumerOptions> _options;
+    private readonly IDeserializer<TKey> _keyDeserializer;
+    private readonly IDeserializer<TValue> _valueDeserializer;
 
-    public KafkaConsumerReader(IOptions<ConsumerOptions> options)
+    public KafkaConsumerReader(
+        IOptions<ConsumerOptions> options,
+        IDeserializer<TKey> keyDeserializer,
+        IDeserializer<TValue> valueDeserializer)
     {
         _options = options;
+        _keyDeserializer = keyDeserializer;
+        _valueDeserializer = valueDeserializer;
     }
 
     public async Task ReadAsync(ChannelWriter<Message<TKey, TValue>> writer, CancellationToken cancellationToken)
@@ -29,6 +36,8 @@ public class KafkaConsumerReader<TKey, TValue> : IKafkaConsumerReader<TKey, TVal
         };
 
         using IConsumer<TKey, TValue> consumer = new ConsumerBuilder<TKey, TValue>(config)
+            .SetKeyDeserializer(_keyDeserializer)
+            .SetValueDeserializer(_valueDeserializer)
             .Build();
 
         consumer.Subscribe(consumerOptions.Topic);
