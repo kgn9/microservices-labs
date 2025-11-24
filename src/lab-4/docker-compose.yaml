@@ -22,7 +22,7 @@ services:
       - postgres
       - kafka
     ports:
-      - '8085:8085'
+      - '8085:8080'
     environment:
       Infrastructure__Persistence__Postgres__Host: postgres
       Infrastructure__Persistence__Postgres__Database: postgres
@@ -64,8 +64,6 @@ services:
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
-    build:
-      context: .
     restart: unless-stopped
     depends_on:
       - kafka

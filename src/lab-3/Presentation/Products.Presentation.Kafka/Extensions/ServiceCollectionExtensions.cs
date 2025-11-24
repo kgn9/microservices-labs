@@ -12,10 +12,11 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddKafkaPresentation(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSingleton<IKafkaConsumerHandler<OrderProcessingKey, OrderProcessingValue>,
+        services.AddScoped<IKafkaConsumerHandler<OrderProcessingKey, OrderProcessingValue>,
             OrderProcessingConsumerHandler>();
         services.AddScoped<IOrderCreationProducerHandler, OrderCreationProducerHandler>();
 
+        services.AddProtobufSerialization<OrderCreationKey, OrderCreationValue, OrderProcessingKey, OrderProcessingValue>();
         services.AddProducer<OrderCreationKey, OrderCreationValue>(configuration);
         services.AddConsumerReader<OrderProcessingKey, OrderProcessingValue>(configuration);
 

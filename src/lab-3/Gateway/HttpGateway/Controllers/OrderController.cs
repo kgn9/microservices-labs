@@ -12,10 +12,12 @@ namespace HttpGateway.Controllers;
 public class OrderController : ControllerBase
 {
     private readonly OrderClient _orderClient;
+    private readonly OrderProcessingClient _processingClient;
 
-    public OrderController(OrderClient orderClient)
+    public OrderController(OrderClient orderClient, OrderProcessingClient processingClient)
     {
         _orderClient = orderClient;
+        _processingClient = processingClient;
     }
 
     [HttpPost]
@@ -92,5 +94,15 @@ public class OrderController : ControllerBase
         IAsyncEnumerable<HistoryItem> items = _orderClient.QueryOrderHistoryAsync(orderId, query, cancellationToken);
 
         return Ok(await items.ToArrayAsync());
+    }
+
+    [HttpPut("processing")]
+    public async Task<ActionResult> ApproveOrder(
+        [FromBody] ApproveOrderDto approveOrderDto,
+        CancellationToken cancellationToken)
+    {
+        await _processingClient.ApproveOrder(approveOrderDto, cancellationToken);
+
+        return Ok();
     }
 }

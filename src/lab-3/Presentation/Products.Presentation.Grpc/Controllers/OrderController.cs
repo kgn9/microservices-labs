@@ -11,7 +11,7 @@ using Products.Presentation.Kafka.Producer;
 
 namespace Products.Presentation.Grpc.Controllers;
 
-public class OrderController : OrderService.OrderServiceBase
+public class OrderController : OrderCreationService.OrderCreationServiceBase
 {
     private readonly IOrderService _orderService;
     private readonly IOrderCreationProducerHandler _kafkaProducerHandler;
@@ -80,7 +80,7 @@ public class OrderController : OrderService.OrderServiceBase
         ServerCallContext context)
     {
         await _orderService.ProcessOrder(request.OrderId, context.CancellationToken);
-        await _kafkaProducerHandler.OrderProcessingStarted(request.OrderId, DateTime.Now, context.CancellationToken);
+        await _kafkaProducerHandler.OrderProcessingStarted(request.OrderId, DateTime.UtcNow, context.CancellationToken);
 
         return new StartProcessingOrderResponse();
     }

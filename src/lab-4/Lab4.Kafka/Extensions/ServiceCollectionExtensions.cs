@@ -13,7 +13,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddProducer<TKey, TValue>(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<ProducerOptions>(configuration);
-        services.AddSingleton<IKafkaProducer<TKey, TValue>, KafkaProducer<TKey, TValue>>();
+        services.AddScoped<IKafkaProducer<TKey, TValue>, KafkaProducer<TKey, TValue>>();
 
         return services;
     }
@@ -26,15 +26,17 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    public static IServiceCollection AddProtobufSerialization<TKey, TValue>(this IServiceCollection services)
-        where TKey : IMessage<TKey>, new()
-        where TValue : IMessage<TValue>, new()
+    public static IServiceCollection AddProtobufSerialization<TProducerKey, TProducerValue, TConsumerKey, TConsumerValue>(this IServiceCollection services)
+        where TProducerKey : IMessage<TProducerKey>, new()
+        where TProducerValue : IMessage<TProducerValue>, new()
+        where TConsumerKey : IMessage<TConsumerKey>, new()
+        where TConsumerValue : IMessage<TConsumerValue>, new()
     {
-        services.AddSingleton<ISerializer<TKey>, ProtobufSerializer<TKey>>();
-        services.AddSingleton<ISerializer<TValue>, ProtobufSerializer<TValue>>();
+        services.AddSingleton<ISerializer<TProducerKey>, ProtobufSerializer<TProducerKey>>();
+        services.AddSingleton<ISerializer<TProducerValue>, ProtobufSerializer<TProducerValue>>();
 
-        services.AddSingleton<IDeserializer<TKey>, ProtobufSerializer<TKey>>();
-        services.AddSingleton<IDeserializer<TValue>, ProtobufSerializer<TValue>>();
+        services.AddSingleton<IDeserializer<TConsumerKey>, ProtobufSerializer<TConsumerKey>>();
+        services.AddSingleton<IDeserializer<TConsumerValue>, ProtobufSerializer<TConsumerValue>>();
 
         return services;
     }

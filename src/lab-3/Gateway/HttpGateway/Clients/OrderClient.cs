@@ -10,9 +10,9 @@ namespace HttpGateway.Clients;
 
 public class OrderClient
 {
-    private readonly OrderService.OrderServiceClient _client;
+    private readonly OrderCreationService.OrderCreationServiceClient _client;
 
-    public OrderClient(OrderService.OrderServiceClient client)
+    public OrderClient(OrderCreationService.OrderCreationServiceClient client)
     {
         _client = client;
     }

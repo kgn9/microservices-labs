@@ -6,7 +6,7 @@ package order;
 
 import "google/protobuf/timestamp.proto";
 
-service OrderService {
+service OrderCreationService {
     rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
     rpc AddProductToOrder(AddProductToOrderRequest) returns (AddProductToOrderResponse);
     rpc RemoveProductFromOrder(RemoveProductFromOrderRequest) returns (RemoveProductFromOrderResponse);

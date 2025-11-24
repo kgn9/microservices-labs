@@ -17,7 +17,11 @@ internal class OrderCreationProducerHandler : IOrderCreationProducerHandler
 
     public async Task OrderCreated(Order order, CancellationToken cancellationToken)
     {
-        var message = new Message<OrderCreationKey, OrderCreationValue>();
+        var message = new Message<OrderCreationKey, OrderCreationValue>()
+        {
+            Key = new OrderCreationKey(),
+            Value = new OrderCreationValue(),
+        };
 
         message.Key.OrderId = order.Id;
         message.Value.OrderCreated = new OrderCreationValue.Types.OrderCreated
@@ -31,7 +35,11 @@ internal class OrderCreationProducerHandler : IOrderCreationProducerHandler
 
     public async Task OrderProcessingStarted(long orderId, DateTime startedAt, CancellationToken cancellationToken)
     {
-        var message = new Message<OrderCreationKey, OrderCreationValue>();
+        var message = new Message<OrderCreationKey, OrderCreationValue>()
+        {
+            Key = new OrderCreationKey(),
+            Value = new OrderCreationValue(),
+        };
 
         message.Key.OrderId = orderId;
         message.Value.OrderProcessingStarted = new OrderCreationValue.Types.OrderProcessingStarted
