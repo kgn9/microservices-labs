@@ -1,3 +1,10 @@
 {
-    "Address": "http://localhost:8080"
+    "Address": "http://localhost:8081",
+    "ConnectionString": "Host=localhost:5433;Database=products-lab3;Username=postgres;Password=postgres;",
+    "BootstrapServers": "localhost:8001",
+    "TopicName": "order_creation",
+    "BatchSize": "2",
+    "BatchCount": "10",
+    "Timeout": "00:01:00",
+    "ProcessingServiceAddress": "http://localhost:8085"
 }
