@@ -21,6 +21,8 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddConsumerReader<TKey, TValue>(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<ConsumerOptions>(configuration);
+        services.Configure<BatchingOptions>(configuration);
+
         services.AddTransient<KafkaConsumerReader<TKey, TValue>>();
 
         return services;

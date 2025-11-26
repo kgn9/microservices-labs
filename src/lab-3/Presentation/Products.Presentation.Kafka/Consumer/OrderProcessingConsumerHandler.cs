@@ -23,22 +23,27 @@ internal class OrderProcessingConsumerHandler : IKafkaConsumerHandler<OrderProce
             switch (message.Value.EventCase)
             {
                 case OrderProcessingValue.EventOneofCase.ApprovalReceived:
+                    Console.WriteLine("APPROVED");
                     if (!message.Value.ApprovalReceived.IsApproved)
                         await _orderService.CancelOrder(message.Value.ApprovalReceived.OrderId, cancellationToken);
                     break;
 
                 case OrderProcessingValue.EventOneofCase.PackingStarted:
+                    Console.WriteLine("PACKING STARTED");
                     break;
 
                 case OrderProcessingValue.EventOneofCase.PackingFinished:
+                    Console.WriteLine("PACKING FINISHED");
                     if (!message.Value.PackingFinished.IsFinishedSuccessfully)
                         await _orderService.CancelOrder(message.Value.PackingFinished.OrderId, cancellationToken);
                     break;
 
                 case OrderProcessingValue.EventOneofCase.DeliveryStarted:
+                    Console.WriteLine("DELIVERY STARTED");
                     break;
 
                 case OrderProcessingValue.EventOneofCase.DeliveryFinished:
+                    Console.WriteLine("DELIVERY FINISHED");
                     if (!message.Value.DeliveryFinished.IsFinishedSuccessfully)
                         await _orderService.CancelOrder(message.Value.DeliveryFinished.OrderId, cancellationToken);
                     else

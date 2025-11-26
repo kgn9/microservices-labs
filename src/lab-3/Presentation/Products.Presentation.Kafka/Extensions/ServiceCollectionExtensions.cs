@@ -20,6 +20,9 @@ public static class ServiceCollectionExtensions
         services.AddProducer<OrderCreationKey, OrderCreationValue>(configuration);
         services.AddConsumerReader<OrderProcessingKey, OrderProcessingValue>(configuration);
 
+        services.AddLogging();
+        services.AddHostedService<KafkaConsumerBackgroundService<OrderProcessingKey, OrderProcessingValue>>();
+
         return services;
     }
 }

@@ -9,17 +9,17 @@ namespace Lab4.Kafka.Consumer;
 
 public class KafkaConsumerBackgroundService<TKey, TValue> : BackgroundService
 {
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger _logger;
     private readonly IOptions<BatchingOptions> _options;
 
     public KafkaConsumerBackgroundService(
-        IServiceProvider serviceProvider,
-        ILogger logger,
+        IServiceScopeFactory scopeFactory,
+        ILoggerFactory loggerFactory,
         IOptions<BatchingOptions> options)
     {
-        _serviceProvider = serviceProvider;
-        _logger = logger;
+        _scopeFactory = scopeFactory;
+        _logger = loggerFactory.CreateLogger<KafkaConsumerBackgroundService<TKey, TValue>>();
         _options = options;
     }
 
@@ -47,10 +47,11 @@ public class KafkaConsumerBackgroundService<TKey, TValue> : BackgroundService
     {
         var channel = Channel.CreateBounded<Message<TKey, TValue>>(_options.Value.BatchSize);
 
-        KafkaConsumerReader<TKey, TValue> reader = _serviceProvider
-            .GetRequiredService<KafkaConsumerReader<TKey, TValue>>();
+        KafkaConsumerReader<TKey, TValue> reader = _scopeFactory
+            .CreateScope().ServiceProvider
+                .GetRequiredService<KafkaConsumerReader<TKey, TValue>>();
 
-        KafkaConsumerBatchingHandler<TKey, TValue> handler = new(_serviceProvider, _options);
+        KafkaConsumerBatchingHandler<TKey, TValue> handler = new(_scopeFactory, _options);
 
         await Task.WhenAll(
             reader.ReadAsync(channel.Writer, cancellationToken),

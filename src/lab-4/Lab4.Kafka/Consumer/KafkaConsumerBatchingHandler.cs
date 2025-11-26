@@ -7,12 +7,12 @@ namespace Lab4.Kafka.Consumer;
 
 public class KafkaConsumerBatchingHandler<TKey, TValue>
 {
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly IOptions<BatchingOptions> _options;
 
-    public KafkaConsumerBatchingHandler(IServiceProvider serviceProvider, IOptions<BatchingOptions> options)
+    public KafkaConsumerBatchingHandler(IServiceScopeFactory scopeFactory, IOptions<BatchingOptions> options)
     {
-        _serviceProvider = serviceProvider;
+        _scopeFactory = scopeFactory;
         _options = options;
     }
 
@@ -24,8 +24,9 @@ public class KafkaConsumerBatchingHandler<TKey, TValue>
             .ReadAllAsync(cancellationToken)
             .ChunkAsync(_options.Value.BatchCount, _options.Value.Timeout);
 
-        IKafkaConsumerHandler<TKey, TValue> handler = _serviceProvider
-            .GetRequiredService<IKafkaConsumerHandler<TKey, TValue>>();
+        IKafkaConsumerHandler<TKey, TValue> handler = _scopeFactory
+            .CreateScope().ServiceProvider
+                .GetRequiredService<IKafkaConsumerHandler<TKey, TValue>>();
 
         await foreach (IReadOnlyList<Message<TKey, TValue>> chunk in messageChunks)
         {
