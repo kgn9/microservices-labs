@@ -6,7 +6,6 @@
     <Project Path="src/lab-2/ConfigDisplay/ConfigDisplay.csproj" />
     <Project Path="src/lab-2/ConfigLoader/ConfigLoader.csproj" />
     <Project Path="src/lab-2/ConfigProvider/ConfigProvider.csproj" />
-    <Project Path="src/lab-2/ConfigSeeder/ConfigSeeder.csproj" />
   </Folder>
   <Folder Name="/src/lab-3/">
     <File Path="src/lab-3/docker-compose.yaml" />
