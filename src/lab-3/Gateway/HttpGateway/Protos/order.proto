@@ -21,7 +21,6 @@ enum OrderStateGrpc {
     ORDER_STATE_UNSPECIFIED = 0;
     ORDER_STATE_CREATED = 1;
     ORDER_STATE_PROCESSING = 2;
-    ORDER_STATE_COMPLETED = 3;
 }
 
 enum OrderHistoryItemKindGrpc {

@@ -20,13 +20,13 @@ public class ProductController : ProductService.ProductServiceBase
         CreateProductRequest request,
         ServerCallContext context)
     {
-        Product product = await _productService.CreateProduct(request.Name, request.Price, context.CancellationToken);
+        Product product = await _productService.CreateProduct(request.Name, decimal.Parse(request.Price), context.CancellationToken);
 
         return new CreateProductResponse
         {
             Id = product.Id,
             Name = product.Name,
-            Price = (long)product.Price,
+            Price = product.Price.ToString(),
         };
     }
 

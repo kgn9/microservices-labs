@@ -1,4 +1,6 @@
 using Products.Models.Entities;
+using Products.Models.Enums;
+using Products.Models.Payloads;
 using Products.Models.Queries;
 
 namespace Products.Contracts;
@@ -17,11 +19,11 @@ public interface IOrderService
 
     Task CancelOrder(long orderId, CancellationToken cancellationToken);
 
-    Task WriteOrderHistory(long orderId, HistoryItem historyItem, CancellationToken cancellationToken);
-
     IAsyncEnumerable<Order> QueryOrdersAsync(OrderQuery query, CancellationToken cancellationToken);
 
     IAsyncEnumerable<HistoryItem> SearchOrderHistory(HistoryItemQuery query, CancellationToken cancellationToken);
 
     IAsyncEnumerable<Item> SearchItems(ItemQuery query, CancellationToken cancellationToken);
+
+    Task AddHistoryRecord(long orderId, OrderHistoryItemKind kind, IHistoryItemPayload payload, CancellationToken cancellationToken);
 }

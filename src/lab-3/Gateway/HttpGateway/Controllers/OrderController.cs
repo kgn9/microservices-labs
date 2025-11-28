@@ -21,13 +21,13 @@ public class OrderController : ControllerBase
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<OrderDto>> AddOrderAsync(
-        [FromBody] OrderRequest orderRequest,
+    public async Task<ActionResult<OrderResponse>> AddOrderAsync(
+        [FromBody] OrderDto orderRequest,
         CancellationToken cancellationToken)
     {
-        OrderDto orderDto = await _orderClient.CreateOrderAsync(orderRequest, cancellationToken);
+        OrderResponse response = await _orderClient.CreateOrderAsync(orderRequest, cancellationToken);
 
-        return Ok(orderDto);
+        return Ok(response);
     }
 
     [HttpGet]
@@ -37,9 +37,9 @@ public class OrderController : ControllerBase
         [FromQuery] OrderQuery query,
         CancellationToken cancellationToken)
     {
-        IAsyncEnumerable<OrderDto> dtos = _orderClient.QueryOrdersAsync(query, cancellationToken);
+        IAsyncEnumerable<OrderResponse> responses = _orderClient.QueryOrdersAsync(query, cancellationToken);
 
-        return Ok(new OrdersQueryResult(await dtos.ToArrayAsync()));
+        return Ok(new OrdersQueryResult(await responses.ToArrayAsync()));
     }
 
     [HttpPost("{orderId}")]

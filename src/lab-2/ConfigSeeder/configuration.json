@@ -5,6 +5,10 @@
     "TopicName": "order_creation",
     "BatchSize": "2",
     "BatchCount": "10",
-    "Timeout": "00:01:00",
-    "ProcessingServiceAddress": "http://localhost:8085"
+    "Timeout": "00:00:01",
+    "ProcessingServiceAddress": "http://localhost:8085",
+    "Topic": "order_processing",
+    "GroupId": "lab3-order-creation-service",
+    "GroupInstanceId": "lab3-service",
+    "EnableAutoCommit": "true"
 }
