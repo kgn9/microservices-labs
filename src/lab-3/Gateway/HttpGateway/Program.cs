@@ -1,5 +1,6 @@
 using HttpGateway.BackgroundServices;
 using HttpGateway.Extensions;
+using HttpGateway.Middlewares;
 using HttpGateway.Models.Configuration;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder();
@@ -21,6 +22,7 @@ builder.Services.ConfigureSwaggerGen(conf => conf.UseAllOfForInheritance());
 WebApplication app = builder.Build();
 
 app.UseRouting();
+app.UseMiddleware<GrpcExceptionToHttpCodeMiddleware>();
 app.MapControllers();
 
 app.UseSwagger();

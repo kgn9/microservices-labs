@@ -51,7 +51,7 @@ public class ProductController : ProductService.ProductServiceBase
             {
                 Id = product.Id,
                 Name = product.Name,
-                Price = (long)product.Price,
+                Price = product.Price.ToString(),
             });
         }
     }

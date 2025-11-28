@@ -18,8 +18,6 @@ public class KafkaConsumerBatchingHandler<TKey, TValue>
 
     public async Task HandleAsync(ChannelReader<Message<TKey, TValue>> reader, CancellationToken cancellationToken)
     {
-        await Task.Yield();
-
         IAsyncEnumerable<IReadOnlyList<Message<TKey, TValue>>> messageChunks = reader
             .ReadAllAsync(cancellationToken)
             .ChunkAsync(_options.Value.BatchCount, _options.Value.Timeout);

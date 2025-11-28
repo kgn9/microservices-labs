@@ -3,6 +3,7 @@ using ConfigProvider;
 using Grpc.Clients.Order;
 using Grpc.Clients.Product;
 using HttpGateway.Clients;
+using HttpGateway.Middlewares;
 using HttpGateway.Models.Configuration;
 using Microsoft.Extensions.Options;
 using Orders.ProcessingService.Contracts;
@@ -32,6 +33,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<OrderClient>();
         services.AddScoped<ProductClient>();
         services.AddScoped<OrderProcessingClient>();
+
+        services.AddScoped<GrpcExceptionToHttpCodeMiddleware>();
 
         return services;
     }
