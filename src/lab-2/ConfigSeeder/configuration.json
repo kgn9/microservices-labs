@@ -1,14 +1,15 @@
 {
-    "Address": "http://localhost:8081",
-    "ConnectionString": "Host=localhost:5433;Database=products-lab3;Username=postgres;Password=postgres;",
-    "BootstrapServers": "localhost:8001",
-    "TopicName": "order_creation",
-    "BatchSize": "2",
-    "BatchCount": "10",
-    "Timeout": "00:00:01",
-    "ProcessingServiceAddress": "http://localhost:8085",
-    "Topic": "order_processing",
-    "GroupId": "lab3-order-creation-service",
-    "GroupInstanceId": "lab3-service",
-    "EnableAutoCommit": "true"
+    "Presentation:Grpc:Address": "http://localhost:8081",
+    "Infrastructure:Persistence:ConnectionString": "Host=localhost:5433;Database=products-lab3;Username=postgres;Password=postgres;",
+    "Presentation:Kafka:Producer:BootstrapServers": "localhost:8001",
+    "Presentation:Kafka:Consumer:BootstrapServers": "localhost:8001",
+    "Presentation:Kafka:Producer:TopicName": "order_creation",
+    "Presentation:Kafka:Consumer:Batching:BatchSize": "2",
+    "Presentation:Kafka:Consumer:Batching:BatchCount": "10",
+    "Presentation:Kafka:Consumer:Batching:Timeout": "00:00:01",
+    "Presentation:Grpc:ProcessingServiceAddress": "http://localhost:8085",
+    "Presentation:Kafka:Consumer:Topic": "order_processing",
+    "Presentation:Kafka:Consumer:GroupId": "lab3-order-creation-service",
+    "Presentation:Kafka:Consumer:GroupInstanceId": "lab3-service",
+    "Presentation:Kafka:Consumer:EnableAutoCommit": "true"
 }

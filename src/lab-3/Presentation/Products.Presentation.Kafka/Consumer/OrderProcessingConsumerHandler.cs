@@ -38,7 +38,7 @@ internal class OrderProcessingConsumerHandler : IKafkaConsumerHandler<OrderProce
 
                 case OrderProcessingValue.EventOneofCase.PackingStarted:
                     await _orderService.AddHistoryRecord(
-                        message.Value.ApprovalReceived.OrderId,
+                        message.Value.PackingStarted.OrderId,
                         OrderHistoryItemKind.StateChanged,
                         new HistoryProcessingStateChangedPayload("Packing started"),
                         cancellationToken);
@@ -50,7 +50,7 @@ internal class OrderProcessingConsumerHandler : IKafkaConsumerHandler<OrderProce
                         await _orderService.CancelOrder(message.Value.PackingFinished.OrderId, cancellationToken);
 
                     await _orderService.AddHistoryRecord(
-                        message.Value.ApprovalReceived.OrderId,
+                        message.Value.PackingFinished.OrderId,
                         OrderHistoryItemKind.StateChanged,
                         new HistoryProcessingStateChangedPayload("Packing finished"),
                         cancellationToken);
@@ -59,7 +59,7 @@ internal class OrderProcessingConsumerHandler : IKafkaConsumerHandler<OrderProce
 
                 case OrderProcessingValue.EventOneofCase.DeliveryStarted:
                     await _orderService.AddHistoryRecord(
-                        message.Value.ApprovalReceived.OrderId,
+                        message.Value.DeliveryStarted.OrderId,
                         OrderHistoryItemKind.StateChanged,
                         new HistoryProcessingStateChangedPayload("Delivery started"),
                         cancellationToken);
@@ -70,12 +70,12 @@ internal class OrderProcessingConsumerHandler : IKafkaConsumerHandler<OrderProce
                     if (!message.Value.DeliveryFinished.IsFinishedSuccessfully)
                         await _orderService.CancelOrder(message.Value.DeliveryFinished.OrderId, cancellationToken);
 
-                    await _orderService.CompleteOrder(message.Value.DeliveryFinished.OrderId, cancellationToken);
                     await _orderService.AddHistoryRecord(
-                        message.Value.ApprovalReceived.OrderId,
+                        message.Value.DeliveryFinished.OrderId,
                         OrderHistoryItemKind.StateChanged,
                         new HistoryProcessingStateChangedPayload("Delivery finished"),
                         cancellationToken);
+                    await _orderService.CompleteOrder(message.Value.DeliveryFinished.OrderId, cancellationToken);
 
                     break;
 

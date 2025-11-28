@@ -12,7 +12,7 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddProducer<TKey, TValue>(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<ProducerOptions>(configuration);
+        services.Configure<ProducerOptions>(configuration.GetSection("Presentation:Kafka:Producer"));
         services.AddScoped<IKafkaProducer<TKey, TValue>, KafkaProducer<TKey, TValue>>();
 
         return services;
@@ -20,8 +20,8 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddConsumerReader<TKey, TValue>(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<ConsumerOptions>(configuration);
-        services.Configure<BatchingOptions>(configuration);
+        services.Configure<ConsumerOptions>(configuration.GetSection("Presentation:Kafka:Consumer"));
+        services.Configure<BatchingOptions>(configuration.GetSection("Presentation:Kafka:Consumer:Batching"));
 
         services.AddTransient<KafkaConsumerReader<TKey, TValue>>();
 

@@ -10,7 +10,7 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder();
 builder.Services.AddConfigServer(builder.Configuration);
 builder.Services.AddHostedService<ConfigurationBackgroundService>();
 builder.Services.AddOptions();
-builder.Services.Configure<Connection>(builder.Configuration);
+builder.Services.Configure<Connection>(builder.Configuration.GetSection("Infrastructure:Persistence"));
 builder.Services.AddLogging();
 builder.Services.AddConnection(builder.Configuration);
 builder.Services.AddRepositories();

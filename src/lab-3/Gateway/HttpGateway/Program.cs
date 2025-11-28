@@ -7,7 +7,7 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder();
 builder.Services.AddConfigServer(builder.Configuration);
 builder.Services.AddHostedService<ConfigurationBackgroundService>();
 builder.Services.AddOptions();
-builder.Services.Configure<GrpcClientConfig>(builder.Configuration);
+builder.Services.Configure<GrpcClientConfig>(builder.Configuration.GetSection("Presentation:Grpc"));
 
 builder.Services.AddLogging();
 builder.Services.AddGrpc();
