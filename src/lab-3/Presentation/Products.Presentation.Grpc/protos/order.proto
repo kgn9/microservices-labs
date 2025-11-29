@@ -1,0 +1,131 @@
+syntax = "proto3";
+
+option csharp_namespace = "Grpc.Servers.Order";
+
+package order;
+
+import "google/protobuf/timestamp.proto";
+
+service OrderService {
+    rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+    rpc AddProductToOrder(AddProductToOrderRequest) returns (AddProductToOrderResponse);
+    rpc RemoveProductFromOrder(RemoveProductFromOrderRequest) returns (RemoveProductFromOrderResponse);
+    rpc StartProcessingOrder(StartProcessingOrderRequest) returns (StartProcessingOrderResponse);
+    rpc CompleteOrder(CompleteOrderRequest) returns (CompleteOrderResponse);
+    rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
+    rpc QueryOrders(QueryOrdersRequest) returns (stream QueryOrdersResponse);
+    rpc SearchHistory(SearchHistoryRequest) returns (stream SearchHistoryResponse);
+}
+
+enum OrderStateGrpc {
+    ORDER_STATE_UNSPECIFIED = 0;
+    ORDER_STATE_CREATED = 1;
+    ORDER_STATE_PROCESSING = 2;
+    ORDER_STATE_COMPLETED = 3;
+}
+
+enum OrderHistoryItemKindGrpc {
+    ORDER_HISTORY_ITEM_KIND_UNSPECIFIED = 0;
+    ORDER_HISTORY_ITEM_KIND_CREATED = 1;
+    ORDER_HISTORY_ITEM_KIND_ITEM_ADDED = 2;
+    ORDER_HISTORY_ITEM_KIND_ITEM_REMOVED = 3;
+    ORDER_HISTORY_ITEM_KIND_STATE_CHANGED = 4;
+}
+
+message CreateOrderRequest {
+    string created_by = 1;
+}
+
+message CreateOrderResponse {
+    int64 id = 1;
+    OrderStateGrpc state = 2;
+    google.protobuf.Timestamp created_at = 3;
+    string created_by = 4;
+}
+
+message AddProductToOrderRequest {
+    int64 order_id = 1;
+    int64 product_id = 2;
+    int32 quantity = 3;
+}
+
+message AddProductToOrderResponse {
+}
+
+message RemoveProductFromOrderRequest {
+    int64 order_id = 1;
+    int64 product_id = 2;
+}
+
+message RemoveProductFromOrderResponse {
+}
+
+message StartProcessingOrderRequest {
+    int64 order_id = 1;
+}
+
+message StartProcessingOrderResponse {
+}
+
+message CompleteOrderRequest {
+    int64 order_id = 1;
+}
+
+message CompleteOrderResponse {
+}
+
+message CancelOrderRequest {
+    int64 order_id = 1;
+}
+
+message CancelOrderResponse {
+}
+
+message QueryOrdersRequest {
+    int32 page_size = 1;
+    int32 cursor = 2;
+    OrderStateGrpc state = 3;
+    string created_by = 4;
+    repeated int64 ids = 5;
+}
+
+message QueryOrdersResponse {
+    int64 order_id = 1;
+    OrderStateGrpc state = 2;
+    google.protobuf.Timestamp created_at = 3;
+    string created_by = 4;
+}
+
+message SearchHistoryRequest {
+    int64 order_id = 1;
+    int32 page_size = 2;
+    int32 cursor = 3;
+    OrderHistoryItemKindGrpc kind = 4;
+    repeated int64 ids = 5;
+}
+
+message SearchHistoryResponse {
+    int64 id = 1;
+    int64 order_id = 2;
+    google.protobuf.Timestamp created_at = 3;
+
+    oneof record_detail {
+        OrderCreatedHistory created = 4;
+        OrderStatusChangedHistory status_changed = 5;
+        OrderItemChangedHistory item_changed = 6;
+    }
+}
+
+message OrderCreatedHistory {
+    string created_by = 1;
+}
+
+message OrderStatusChangedHistory {
+    OrderStateGrpc old_status = 1;
+    OrderStateGrpc new_status = 2;
+}
+
+message OrderItemChangedHistory {
+    int64 product_id = 1;
+    int32 quantity_delta = 2;
+}
