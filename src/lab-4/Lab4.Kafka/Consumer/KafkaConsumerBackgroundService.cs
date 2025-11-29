@@ -45,7 +45,7 @@ public class KafkaConsumerBackgroundService<TKey, TValue> : BackgroundService
 
     private async Task StartConsumer(CancellationToken cancellationToken)
     {
-        var channel = Channel.CreateBounded<Message<TKey, TValue>>(_options.Value.BatchSize);
+        var channel = Channel.CreateBounded<Message<TKey, TValue>>(_options.Value.BatchCount);
 
         KafkaConsumerReader<TKey, TValue> reader = _scopeFactory
             .CreateScope().ServiceProvider

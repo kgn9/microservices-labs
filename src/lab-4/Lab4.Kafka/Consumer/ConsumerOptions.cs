@@ -10,9 +10,9 @@ public class ConsumerOptions
 
     public string GroupInstanceId { get; set; } = string.Empty;
 
-    public AutoOffsetReset AutoOffsetReset { get; set; } = AutoOffsetReset.Earliest;
+    public AutoOffsetReset AutoOffsetReset { get; set; } = AutoOffsetReset.Latest;
 
-    public bool EnableAutoCommit { get; set; } = false;
+    public bool EnableAutoCommit { get; set; } = true;
 
     public string Topic { get; set; } = string.Empty;
 }

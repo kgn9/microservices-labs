@@ -6,12 +6,12 @@ namespace Lab4.Kafka.Consumer;
 
 public class KafkaConsumerReader<TKey, TValue>
 {
-    private readonly IOptions<ConsumerOptions> _options;
+    private readonly IOptionsSnapshot<ConsumerOptions> _options;
     private readonly IDeserializer<TKey> _keyDeserializer;
     private readonly IDeserializer<TValue> _valueDeserializer;
 
     public KafkaConsumerReader(
-        IOptions<ConsumerOptions> options,
+        IOptionsSnapshot<ConsumerOptions> options,
         IDeserializer<TKey> keyDeserializer,
         IDeserializer<TValue> valueDeserializer)
     {

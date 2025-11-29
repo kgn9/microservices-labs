@@ -20,7 +20,7 @@ public class KafkaConsumerBatchingHandler<TKey, TValue>
     {
         IAsyncEnumerable<IReadOnlyList<Message<TKey, TValue>>> messageChunks = reader
             .ReadAllAsync(cancellationToken)
-            .ChunkAsync(_options.Value.BatchCount, _options.Value.Timeout);
+            .ChunkAsync(_options.Value.BatchSize, _options.Value.Timeout);
 
         IKafkaConsumerHandler<TKey, TValue> handler = _scopeFactory
             .CreateScope().ServiceProvider
