@@ -2,4 +2,4 @@ using HttpGateway.Models.Entities;
 
 namespace HttpGateway.Models.QueryResults;
 
-public record class OrdersQueryResult(IEnumerable<OrderDto> Orders);
+public record class OrdersQueryResult(IEnumerable<OrderResponse> Orders);

@@ -7,7 +7,7 @@ namespace Products.Presentation.Grpc.Extensions;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddPresentation(this IServiceCollection services)
+    public static IServiceCollection AddGrpcPresentation(this IServiceCollection services)
     {
         services.AddGrpc(grpc => grpc.Interceptors.Add<OrderServerInterceptor>());
 

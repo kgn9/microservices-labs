@@ -3,8 +3,10 @@ using ConfigProvider;
 using Grpc.Clients.Order;
 using Grpc.Clients.Product;
 using HttpGateway.Clients;
+using HttpGateway.Middlewares;
 using HttpGateway.Models.Configuration;
 using Microsoft.Extensions.Options;
+using Orders.ProcessingService.Contracts;
 
 namespace HttpGateway.Extensions;
 
@@ -12,7 +14,7 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddGrpcClients(this IServiceCollection services)
     {
-        services.AddGrpcClient<OrderService.OrderServiceClient>((provider, conf) =>
+        services.AddGrpcClient<OrderCreationService.OrderCreationServiceClient>((provider, conf) =>
         {
             IOptions<GrpcClientConfig> options = provider.GetRequiredService<IOptions<GrpcClientConfig>>();
             conf.Address = new Uri(options.Value.Address);
@@ -22,9 +24,17 @@ public static class ServiceCollectionExtensions
             IOptions<GrpcClientConfig> options = provider.GetRequiredService<IOptions<GrpcClientConfig>>();
             conf.Address = new Uri(options.Value.Address);
         });
+        services.AddGrpcClient<OrderService.OrderServiceClient>((provider, conf) =>
+        {
+            IOptions<GrpcClientConfig> options = provider.GetRequiredService<IOptions<GrpcClientConfig>>();
+            conf.Address = new Uri(options.Value.ProcessingServiceAddress);
+        });
 
         services.AddScoped<OrderClient>();
         services.AddScoped<ProductClient>();
+        services.AddScoped<OrderProcessingClient>();
+
+        services.AddScoped<GrpcExceptionToHttpCodeMiddleware>();
 
         return services;
     }

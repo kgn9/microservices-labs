@@ -10,14 +10,14 @@ namespace HttpGateway.Clients;
 
 public class OrderClient
 {
-    private readonly OrderService.OrderServiceClient _client;
+    private readonly OrderCreationService.OrderCreationServiceClient _client;
 
-    public OrderClient(OrderService.OrderServiceClient client)
+    public OrderClient(OrderCreationService.OrderCreationServiceClient client)
     {
         _client = client;
     }
 
-    public async Task<OrderDto> CreateOrderAsync(OrderRequest orderRequest, CancellationToken cancellationToken)
+    public async Task<OrderResponse> CreateOrderAsync(OrderDto orderRequest, CancellationToken cancellationToken)
     {
         CreateOrderResponse response = await _client.CreateOrderAsync(
             new CreateOrderRequest
@@ -26,7 +26,7 @@ public class OrderClient
             },
             cancellationToken: cancellationToken);
 
-        return new OrderDto(
+        return new OrderResponse(
             response.Id,
             MapToOrderState(response.State),
             response.CreatedBy,
@@ -69,15 +69,6 @@ public class OrderClient
                     cancellationToken: cancellationToken);
                 break;
 
-            case OrderState.Completed:
-                await _client.CompleteOrderAsync(
-                    new CompleteOrderRequest
-                    {
-                        OrderId = orderId,
-                    },
-                    cancellationToken: cancellationToken);
-                break;
-
             case OrderState.Canceled:
                 await _client.CancelOrderAsync(
                     new CancelOrderRequest
@@ -92,7 +83,7 @@ public class OrderClient
         }
     }
 
-    public async IAsyncEnumerable<OrderDto> QueryOrdersAsync(OrderQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<OrderResponse> QueryOrdersAsync(OrderQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using AsyncServerStreamingCall<QueryOrdersResponse> stream = _client.QueryOrders(
             new QueryOrdersRequest
@@ -106,7 +97,7 @@ public class OrderClient
 
         await foreach (QueryOrdersResponse? response in stream.ResponseStream.ReadAllAsync(cancellationToken: cancellationToken))
         {
-            yield return new OrderDto(
+            yield return new OrderResponse(
                 response.OrderId,
                 MapToOrderState(response.State),
                 response.CreatedBy,
@@ -167,7 +158,6 @@ public class OrderClient
         {
             OrderState.Created => OrderStateGrpc.OrderStateCreated,
             OrderState.Processing => OrderStateGrpc.OrderStateProcessing,
-            OrderState.Completed => OrderStateGrpc.OrderStateCompleted,
             OrderState.Canceled => OrderStateGrpc.OrderStateUnspecified,
             OrderState.Unspecified => OrderStateGrpc.OrderStateUnspecified,
             _ => OrderStateGrpc.OrderStateUnspecified,
@@ -180,8 +170,7 @@ public class OrderClient
         {
             OrderStateGrpc.OrderStateUnspecified => OrderState.Unspecified,
             OrderStateGrpc.OrderStateCreated => OrderState.Created,
-            OrderStateGrpc.OrderStateProcessing => OrderState.Completed,
-            OrderStateGrpc.OrderStateCompleted => OrderState.Completed,
+            OrderStateGrpc.OrderStateProcessing => OrderState.Processing,
             _ => OrderState.Unspecified,
         };
     }

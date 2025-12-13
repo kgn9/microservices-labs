@@ -36,14 +36,16 @@ public class OrderService : IOrderService
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
         OrderQuery orderQuery = new([orderId], null, null, CursorAtStart, SingleItemPageSize);
-        Order[] orders = await _orderReposotiry.QueryOrdersAsync(orderQuery, cancellationToken).ToArrayAsync(cancellationToken);
+        Order? order = await _orderReposotiry
+            .QueryOrdersAsync(orderQuery, cancellationToken)
+            .SingleOrDefaultAsync(cancellationToken);
 
-        if (orders.Length < 1 || orders[0].State != OrderState.Created)
+        if (order is null || order.State != OrderState.Created)
             return;
 
         item = await _itemRepository.AddItemAsync(item, cancellationToken);
         HistoryItemAddedPayload payload = new(productId);
-        await _orderHistoryRepository.AddRecordAsync(item.OrderId, OrderHistoryItemKind.ItemAdded, payload, cancellationToken);
+        await AddHistoryRecord(item.OrderId, OrderHistoryItemKind.ItemAdded, payload, cancellationToken);
 
         transaction.Complete();
     }
@@ -52,9 +54,18 @@ public class OrderService : IOrderService
     {
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
+        OrderQuery query = new([orderId], null, null, 0, SingleItemPageSize);
+
+        Order? order = await _orderReposotiry
+            .QueryOrdersAsync(query, cancellationToken)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (order is null || order.State != OrderState.Created)
+            return;
+
         await _orderReposotiry.ChangeOrderStatus(orderId, OrderState.Canceled, cancellationToken);
         HistoryStateChangedPayload payload = new(OrderState.Canceled);
-        await _orderHistoryRepository.AddRecordAsync(orderId, OrderHistoryItemKind.StateChanged, payload, cancellationToken);
+        await AddHistoryRecord(orderId, OrderHistoryItemKind.StateChanged, payload, cancellationToken);
 
         transaction.Complete();
     }
@@ -65,7 +76,7 @@ public class OrderService : IOrderService
 
         await _orderReposotiry.ChangeOrderStatus(orderId, OrderState.Completed, cancellationToken);
         HistoryStateChangedPayload payload = new(OrderState.Completed);
-        await _orderHistoryRepository.AddRecordAsync(orderId, OrderHistoryItemKind.StateChanged, payload, cancellationToken);
+        await AddHistoryRecord(orderId, OrderHistoryItemKind.StateChanged, payload, cancellationToken);
 
         transaction.Complete();
     }
@@ -79,7 +90,7 @@ public class OrderService : IOrderService
         order = await _orderReposotiry.CreateOrderAsync(order, cancellationToken);
         HistoryOrderCreatedPayload payload = new(order.CreatedBy);
 
-        await _orderHistoryRepository.AddRecordAsync(order.Id, OrderHistoryItemKind.Created, payload, cancellationToken);
+        await AddHistoryRecord(order.Id, OrderHistoryItemKind.Created, payload, cancellationToken);
 
         transaction.Complete();
 
@@ -92,32 +103,32 @@ public class OrderService : IOrderService
 
         await _orderReposotiry.ChangeOrderStatus(orderId, OrderState.Processing, cancellationToken);
         HistoryStateChangedPayload payload = new(OrderState.Processing);
-        await _orderHistoryRepository.AddRecordAsync(orderId, OrderHistoryItemKind.StateChanged, payload, cancellationToken);
+        await AddHistoryRecord(orderId, OrderHistoryItemKind.StateChanged, payload, cancellationToken);
 
         transaction.Complete();
     }
 
     public async Task RemoveProductFromOrder(long orderId, long productId, CancellationToken cancellationToken)
     {
-        ItemQuery query = new([orderId], [productId], null, CursorAtStart, SingleItemPageSize);
-
         using var transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
 
         OrderQuery orderQuery = new([orderId], null, null, CursorAtStart, SingleItemPageSize);
-        Order[] orders = await _orderReposotiry.QueryOrdersAsync(orderQuery, cancellationToken).ToArrayAsync(cancellationToken);
+        Order? order = await _orderReposotiry
+            .QueryOrdersAsync(orderQuery, cancellationToken)
+            .SingleOrDefaultAsync(cancellationToken);
 
-        if (orders.Length < 1 || orders[0].State != OrderState.Created)
+        if (order is null || order.State != OrderState.Created)
             return;
 
-        Item[] items = await _itemRepository.QueryItems(query, cancellationToken).ToArrayAsync();
+        ItemQuery itemQuery = new([orderId], [productId], null, CursorAtStart, SingleItemPageSize);
+        Item? item = await _itemRepository.QueryItems(itemQuery, cancellationToken).SingleOrDefaultAsync(cancellationToken);
 
-        if (items.Length > 0)
-        {
-            Item item = items[0];
-            await _itemRepository.RemoveItemAsync(item.Id, cancellationToken);
-            HistoryItemRemovedPayload payload = new(productId);
-            await _orderHistoryRepository.AddRecordAsync(orderId, OrderHistoryItemKind.ItemRemoved, payload, cancellationToken);
-        }
+        if (item is null)
+            return;
+
+        await _itemRepository.RemoveItemAsync(item.Id, cancellationToken);
+        HistoryItemRemovedPayload payload = new(productId);
+        await AddHistoryRecord(orderId, OrderHistoryItemKind.ItemRemoved, payload, cancellationToken);
 
         transaction.Complete();
     }
@@ -154,5 +165,14 @@ public class OrderService : IOrderService
         {
             yield return item;
         }
+    }
+
+    public async Task AddHistoryRecord(
+        long orderId,
+        OrderHistoryItemKind kind,
+        IHistoryItemPayload payload,
+        CancellationToken cancellationToken)
+    {
+        await _orderHistoryRepository.AddRecordAsync(orderId, kind, payload, cancellationToken);
     }
 }

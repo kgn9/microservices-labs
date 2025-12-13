@@ -21,14 +21,14 @@ public class ProductClient
             new CreateProductRequest
             {
                 Name = productDto.Name,
-                Price = (long)productDto.Price,
+                Price = productDto.Price.ToString(),
             },
             cancellationToken: cancellationToken);
 
         return new ProductResponse(
             response.Id,
             response.Name,
-            response.Price);
+            decimal.Parse(response.Price));
     }
 
     public async IAsyncEnumerable<ProductResponse> QueryProductsAsync(ProductQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
